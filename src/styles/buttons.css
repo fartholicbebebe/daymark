@@ -406,11 +406,10 @@ button[title*="Настройки"]:hover > svg {
 
 .segmented {
   border-radius: 999px !important;
-  padding: 3px !important;
+  padding: 2px !important;
   border: 1px solid var(--border);
   background: var(--bg-segment);
-  backdrop-filter: blur(14px);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.14);
+  box-shadow: none;
 }
 
 .segmented-item,
@@ -420,11 +419,10 @@ button[title*="Настройки"]:hover > svg {
   border-radius: 999px !important;
   border: 1px solid transparent;
   transition:
-    transform 0.24s cubic-bezier(0.22, 1.25, 0.36, 1),
-    background-color 0.22s var(--ease-apple),
-    color 0.2s var(--ease-apple),
-    border-color 0.22s var(--ease-apple),
-    box-shadow 0.26s var(--ease-apple) !important;
+    transform 0.22s cubic-bezier(0.22, 1.25, 0.36, 1),
+    background-color 0.2s var(--ease-apple),
+    color 0.18s var(--ease-apple),
+    box-shadow 0.22s var(--ease-apple) !important;
 }
 
 .segmented-item::before,
@@ -434,7 +432,7 @@ button[title*="Настройки"]:hover > svg {
   inset: 0;
   background: var(--btn-spotlight);
   opacity: 0;
-  transition: opacity 0.24s var(--ease-apple);
+  transition: opacity 0.22s var(--ease-apple);
   pointer-events: none;
 }
 
@@ -445,18 +443,17 @@ button[title*="Настройки"]:hover > svg {
 
 .segmented-item:hover::before,
 .demo-preset-btn:hover::before {
-  opacity: 0.85;
+  opacity: 0.55;
 }
 
 .segmented-item.active,
 .demo-preset-btn.active {
   background: var(--bg-segment-thumb) !important;
-  border-color: rgba(125, 245, 212, 0.30) !important;
+  border-color: transparent !important;
   color: var(--text-primary) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.20),
-    0 4px 14px rgba(0, 0, 0, 0.22),
-    0 0 12px rgba(104, 184, 255, 0.14) !important;
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.14),
+    0 1px 3px rgba(0, 0, 0, 0.22) !important;
 }
 
 .segmented-item:active,

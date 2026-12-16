@@ -5,7 +5,6 @@ import {
   Bot,
   Check,
   Flame,
-  ImagePlus,
   ListChecks,
   Mic,
   NotebookPen,
@@ -167,30 +166,29 @@ export const OverviewHub: React.FC<OverviewHubProps> = ({
   return (
     <div className="hub-view">
       <div className="hub-inner">
-        {/* Top Command Center Greeting Header */}
+        {/* Compact 1-2 Line Command Center Header */}
         <section className="hub-hero-bar">
-          <div>
-            <div className="hub-eyebrow tabular">{formatRuDateFull(today)} · Command Center</div>
-            <h1 className="hub-title">{getTimeGreeting()}.</h1>
-            <p className="hub-sub">
-              Активных задач: <strong>{activeEvents.length}</strong> · Горят (72 ч):{' '}
+          <div className="hub-hero-left">
+            <div className="hub-title-row">
+              <h1 className="hub-title">{getTimeGreeting()}</h1>
+              <span className="hub-date-inline tabular">{formatRuDateFull(today)}</span>
+            </div>
+            <p className="hub-sub tabular">
+              Активных: <strong>{activeEvents.length}</strong> · Горят (72 ч):{' '}
               <strong style={{ color: urgentCount > 0 ? 'var(--red)' : 'inherit' }}>{urgentCount}</strong> ·
-              Прогресс: <strong>{pct}%</strong> · Лучший стрик: <strong>{bestStreak} дн.</strong>
+              Прогресс: <strong>{pct}%</strong> · Стрик: <strong>{bestStreak} дн.</strong>
             </p>
           </div>
 
           <div className="hub-quick-actions">
-            <button type="button" className="pill-btn primary" onClick={onOpenCapture}>
-              <ImagePlus size={14} /> Скриншот / Файл
+            <button type="button" className="pill-btn" style={{ height: 30, fontSize: 12.5 }} onClick={onOpenVoice}>
+              <Mic size={13} /> Голосом
             </button>
-            <button type="button" className="pill-btn" onClick={onOpenVoice}>
-              <Mic size={14} /> Голосом
+            <button type="button" className="pill-btn" style={{ height: 30, fontSize: 12.5 }} onClick={onOpenAssistant}>
+              <Bot size={13} /> AI Ассистент
             </button>
-            <button type="button" className="pill-btn" onClick={onOpenAssistant}>
-              <Bot size={14} /> AI Ассистент
-            </button>
-            <button type="button" className="pill-btn" onClick={onOpenBrief}>
-              <SunMedium size={14} /> План дня
+            <button type="button" className="pill-btn" style={{ height: 30, fontSize: 12.5 }} onClick={onOpenBrief}>
+              <SunMedium size={13} /> План дня
             </button>
           </div>
         </section>
@@ -199,7 +197,7 @@ export const OverviewHub: React.FC<OverviewHubProps> = ({
         <div className="hub-grid-2">
           <div className="hub-card spotlight">
             <div className="hub-card-head">
-              <span className="field-label" style={{ color: 'var(--aurora-1)' }}>
+              <span className="field-label">
                 Ближайший дедлайн · Live-отсчёт
               </span>
               {nextDeadline && (
@@ -261,8 +259,13 @@ export const OverviewHub: React.FC<OverviewHubProps> = ({
                 </div>
               </>
             ) : (
-              <div style={{ padding: '24px 0', color: 'var(--text-secondary)', fontSize: 14 }}>
-                Все дедлайны закрыты — можно отдыхать или добавить новые скриншоты!
+              <div style={{ padding: '16px 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+                <span style={{ color: 'var(--text-secondary)', fontSize: 13.5 }}>
+                  Все дедлайны закрыты — можно отдыхать или добавить новые скриншоты.
+                </span>
+                <button type="button" className="pill-btn" onClick={onOpenCapture}>
+                  Загрузить скрин
+                </button>
               </div>
             )}
           </div>
@@ -303,7 +306,7 @@ export const OverviewHub: React.FC<OverviewHubProps> = ({
 
               {unsplitBigTask && (
                 <div className="hub-insight-row">
-                  <ListChecks size={16} style={{ flexShrink: 0, color: 'var(--aurora-1)' }} />
+                  <ListChecks size={16} style={{ flexShrink: 0, color: 'var(--text-secondary)' }} />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 13, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       Без этапов: {unsplitBigTask.title}
@@ -345,7 +348,7 @@ export const OverviewHub: React.FC<OverviewHubProps> = ({
           <div className="hub-card">
             <div className="hub-card-head">
               <span className="field-label" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <Flame size={13} style={{ color: 'var(--amber)' }} /> Привычки и стрик (7 дней)
+                <Flame size={13} style={{ color: 'var(--text-secondary)' }} /> Привычки и стрик (7 дней)
               </span>
               <button
                 type="button"

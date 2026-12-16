@@ -419,10 +419,24 @@ const server = http.createServer(async (req, res) => {
   }
 
   try {
+    // Ultra-fast keep-alive endpoint for UptimeRobot / cron-job.org (prevents Render free tier sleep)
+    if ((req.method === 'GET' || req.method === 'HEAD') && pathname === '/api/ping') {
+      res.writeHead(200, {
+        'Content-Type': 'text/plain; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'Access-Control-Allow-Origin': '*',
+      });
+      return res.end(req.method === 'HEAD' ? undefined : 'ok');
+    }
+
     const wsId = getWorkspaceId(urlObj, req);
 
     // Health & Shared Multi-User AI Status
-    if (req.method === 'GET' && pathname === '/api/health') {
+    if ((req.method === 'GET' || req.method === 'HEAD') && pathname === '/api/health') {
+      if (req.method === 'HEAD') {
+        res.writeHead(200, { 'Access-Control-Allow-Origin': '*' });
+        return res.end();
+      }
       const store = getStore(wsId);
       const sharedAi = getSharedProviderInfo();
       const quota = getQuotaInfo(getClientKey(req, {}));

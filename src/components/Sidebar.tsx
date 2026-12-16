@@ -351,7 +351,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         <button type="button" className="sidebar-row" onClick={onOpenExtension}>
           <span className="sidebar-row-left">
-            <Chrome size={15} style={{ color: 'var(--aurora-1)' }} />
+            <Chrome size={15} style={{ color: 'var(--text-secondary)' }} />
             <span>Расширение браузера</span>
           </span>
           <span className="sidebar-count">.zip</span>

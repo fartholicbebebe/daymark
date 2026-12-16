@@ -116,7 +116,7 @@ export const QuickAddBar: React.FC<QuickAddBarProps> = ({
           </button>
           <button
             type="submit"
-            className="pill-btn primary"
+            className={`pill-btn ${preview ? 'primary' : ''}`}
             style={{ height: 28, padding: '0 11px', fontSize: 12 }}
             disabled={!preview}
           >
