@@ -105,18 +105,50 @@ function saveJson(filePath, data) {
   fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf8');
 }
 
-function getStore() {
-  return loadJson(DATA_PATH, {
-    events: [],
-    subjects: [],
-    timetable: [],
-    updatedAt: null,
-  });
+function getWorkspaceId(urlObj, req, body = null) {
+  const raw =
+    urlObj.searchParams.get('ws') ||
+    req.headers['x-daymark-workspace'] ||
+    body?.ws ||
+    'default';
+  return String(raw).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) || 'default';
 }
 
-function setStore(next) {
+function getAllStores() {
+  const loaded = loadJson(DATA_PATH, {});
+  // Transparently migrate legacy flat single-user store into workspaces map
+  if (Array.isArray(loaded.events)) {
+    return {
+      workspaces: {
+        default: {
+          events: loaded.events,
+          subjects: loaded.subjects || [],
+          timetable: loaded.timetable || [],
+          updatedAt: loaded.updatedAt || null,
+        },
+      },
+    };
+  }
+  return { workspaces: loaded.workspaces || {} };
+}
+
+function getStore(wsId = 'default') {
+  const all = getAllStores();
+  return (
+    all.workspaces[wsId] || {
+      events: [],
+      subjects: [],
+      timetable: [],
+      updatedAt: null,
+    }
+  );
+}
+
+function setStore(next, wsId = 'default') {
+  const all = getAllStores();
   const payload = { ...next, updatedAt: new Date().toISOString() };
-  saveJson(DATA_PATH, payload);
+  all.workspaces[wsId] = payload;
+  saveJson(DATA_PATH, all);
   return payload;
 }
 
@@ -151,7 +183,7 @@ function sendJson(res, status, data) {
     'Content-Type': 'application/json; charset=utf-8',
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Daymark-Workspace',
   });
   res.end(JSON.stringify(data));
 }
@@ -327,50 +359,58 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(204, {
       'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Daymark-Workspace',
     });
     return res.end();
   }
 
   try {
+    const wsId = getWorkspaceId(urlObj, req);
+
     // Health & Shared Multi-User AI Status
     if (req.method === 'GET' && pathname === '/api/health') {
-      const store = getStore();
+      const store = getStore(wsId);
       const sharedAi = getSharedProviderInfo();
       const quota = getQuotaInfo(getClientKey(req, {}));
       return sendJson(res, 200, {
         ok: true,
-        version: '2.0.0',
+        version: '2.1.0',
         eventsCount: store.events.length,
         sharedAi,
         quota: { used: quota.used, limit: quota.limit, remaining: quota.remaining },
         hasTelegramEnv: Boolean(process.env.TELEGRAM_BOT_TOKEN),
+        telegramBotUsername: embeddedBot?.getBotUsername?.() || process.env.TELEGRAM_BOT_USERNAME || '',
       });
     }
 
-    // Full state sync
+    // Full state sync (per-user isolated workspace!)
     if (req.method === 'GET' && pathname === '/api/state') {
-      return sendJson(res, 200, getStore());
+      return sendJson(res, 200, getStore(wsId));
     }
 
     if (req.method === 'PUT' && pathname === '/api/state') {
       const body = await readBody(req);
-      const saved = setStore({
-        events: Array.isArray(body.events) ? body.events : [],
-        subjects: Array.isArray(body.subjects) ? body.subjects : [],
-        timetable: Array.isArray(body.timetable) ? body.timetable : [],
-      });
+      const targetWs = getWorkspaceId(urlObj, req, body);
+      const saved = setStore(
+        {
+          events: Array.isArray(body.events) ? body.events : [],
+          subjects: Array.isArray(body.subjects) ? body.subjects : [],
+          timetable: Array.isArray(body.timetable) ? body.timetable : [],
+        },
+        targetWs
+      );
       return sendJson(res, 200, { ok: true, updatedAt: saved.updatedAt });
     }
 
     // Events CRUD
     if (req.method === 'GET' && pathname === '/api/events') {
-      return sendJson(res, 200, { events: getStore().events });
+      return sendJson(res, 200, { events: getStore(wsId).events });
     }
 
     if (req.method === 'POST' && pathname === '/api/events') {
       const body = await readBody(req);
-      const store = getStore();
+      const targetWs = getWorkspaceId(urlObj, req, body);
+      const store = getStore(targetWs);
       const incomingList = Array.isArray(body.events) ? body.events : [body];
       const created = [];
 
@@ -416,33 +456,35 @@ const server = http.createServer(async (req, res) => {
         created.push(ev);
       }
 
-      setStore(store);
+      setStore(store, targetWs);
       return sendJson(res, 201, { ok: true, events: created, total: store.events.length });
     }
 
     if (req.method === 'PATCH' && pathname.startsWith('/api/events/')) {
       const id = decodeURIComponent(pathname.slice('/api/events/'.length));
       const body = await readBody(req);
-      const store = getStore();
+      const targetWs = getWorkspaceId(urlObj, req, body);
+      const store = getStore(targetWs);
       const idx = store.events.findIndex((e) => e.id === id);
       if (idx === -1) return sendJson(res, 404, { error: 'Event not found' });
       store.events[idx] = { ...store.events[idx], ...body, id, updatedAt: new Date().toISOString() };
-      setStore(store);
+      setStore(store, targetWs);
       return sendJson(res, 200, { ok: true, event: store.events[idx] });
     }
 
     if (req.method === 'DELETE' && pathname.startsWith('/api/events/')) {
       const id = decodeURIComponent(pathname.slice('/api/events/'.length));
-      const store = getStore();
+      const store = getStore(wsId);
       store.events = store.events.filter((e) => e.id !== id);
-      setStore(store);
+      setStore(store, wsId);
       return sendJson(res, 200, { ok: true });
     }
 
     // Timetable add/list endpoint (used by Telegram Bot /addclass)
     if (req.method === 'POST' && pathname === '/api/timetable') {
       const body = await readBody(req);
-      const store = getStore();
+      const targetWs = getWorkspaceId(urlObj, req, body);
+      const store = getStore(targetWs);
       const slot = {
         id: `tt-${crypto.randomBytes(3).toString('hex')}`,
         dayOfWeek: Number(body.dayOfWeek) || 1,
@@ -453,14 +495,15 @@ const server = http.createServer(async (req, res) => {
         kind: body.kind || 'lecture',
       };
       store.timetable = [...(store.timetable || []), slot];
-      setStore(store);
+      setStore(store, targetWs);
       return sendJson(res, 201, { ok: true, slot, timetable: store.timetable });
     }
 
     // Multi-User AI Vision + Smart Local Parse Endpoint
     if (req.method === 'POST' && pathname === '/api/parse') {
       const body = await readBody(req);
-      const store = getStore();
+      const targetWs = getWorkspaceId(urlObj, req, body);
+      const store = getStore(targetWs);
       const subjects = body.subjects || store.subjects;
       const timetable = body.timetable || store.timetable;
       const existingEvents = body.existingEvents || store.events;
@@ -574,9 +617,9 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
-    // Live .ics subscription feed
+    // Live .ics subscription feed (isolated per workspace!)
     if (req.method === 'GET' && pathname === '/api/calendar.ics') {
-      const store = getStore();
+      const store = getStore(wsId);
       const ics = buildIcsCalendar(store.events, 'Daymark — Дедлайны и расписание');
       res.writeHead(200, {
         'Content-Type': 'text/calendar; charset=utf-8',
@@ -597,14 +640,16 @@ const server = http.createServer(async (req, res) => {
     // Group calendar sharing
     if (req.method === 'POST' && pathname === '/api/share') {
       const body = await readBody(req);
+      const targetWs = getWorkspaceId(urlObj, req, body);
       const shares = loadJson(SHARES_PATH, {});
       const code = crypto.randomBytes(3).toString('hex').toUpperCase();
+      const wsStore = getStore(targetWs);
       shares[code] = {
         code,
         groupName: body.groupName || 'Общий календарь группы',
-        events: Array.isArray(body.events) ? body.events : getStore().events,
-        subjects: Array.isArray(body.subjects) ? body.subjects : getStore().subjects,
-        timetable: Array.isArray(body.timetable) ? body.timetable : getStore().timetable,
+        events: Array.isArray(body.events) ? body.events : wsStore.events,
+        subjects: Array.isArray(body.subjects) ? body.subjects : wsStore.subjects,
+        timetable: Array.isArray(body.timetable) ? body.timetable : wsStore.timetable,
         createdAt: new Date().toISOString(),
       };
       saveJson(SHARES_PATH, shares);

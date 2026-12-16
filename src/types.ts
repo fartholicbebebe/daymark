@@ -83,6 +83,7 @@ export interface ServerHealthInfo {
     remaining: number;
   };
   hasTelegramEnv?: boolean;
+  telegramBotUsername?: string;
 }
 
 export interface ParsedConflict {

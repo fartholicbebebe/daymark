@@ -96,8 +96,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     }
   };
 
-  const botLaunchCmd = `$env:TELEGRAM_BOT_TOKEN="ВАШ_ТОКЕН_ОТ_BOTFATHER"; npm run bot`;
-  const extensionPath = `C:\\Users\\user\\.gemini\\antigravity\\scratch\\daymark\\extension`;
+  const botLaunchCmd = `npm run bot`;
+  const telegramDirectUrl = serverInfo.telegramBotUsername
+    ? `https://t.me/${serverInfo.telegramBotUsername}`
+    : null;
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
@@ -361,64 +363,79 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
           {tab === 'ecosystem' && (
             <>
-              <div style={{ padding: 16, borderRadius: 16, background: 'var(--bg-subtle)', border: '1px solid var(--border)' }}>
+              <div style={{ padding: 18, borderRadius: 18, background: 'var(--bg-subtle)', border: '1px solid var(--border)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 12 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                     <img
                       src="/daymark-icon.png"
-                      alt="Аватарка бота Daymark"
-                      width={52}
-                      height={52}
-                      style={{ borderRadius: 14, border: '1px solid var(--border-strong)', display: 'block' }}
+                      alt="Telegram-бот Daymark"
+                      width={48}
+                      height={48}
+                      style={{ borderRadius: 13, border: '1px solid var(--border-strong)', display: 'block' }}
                     />
                     <div>
-                      <div style={{ fontWeight: 600, fontSize: 14.5, display: 'flex', alignItems: 'center', gap: 7 }}>
+                      <div style={{ fontWeight: 600, fontSize: 15, display: 'flex', alignItems: 'center', gap: 7 }}>
                         <Send size={14} /> Telegram-бот Daymark
                       </div>
-                      <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>
-                        Статус .env токена: {serverInfo.hasTelegramEnv ? 'настроен и готов' : 'укажите TELEGRAM_BOT_TOKEN в .env'}
+                      <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginTop: 2 }}>
+                        {serverInfo.telegramBotUsername
+                          ? `@${serverInfo.telegramBotUsername} · личный календарь для каждого чата`
+                          : 'Пересылайте скрины и сообщения прямо из Telegram'}
                       </div>
                     </div>
                   </div>
-                  <a
-                    href="/daymark-icon.png"
-                    download="daymark-bot-avatar.png"
-                    className="pill-btn"
-                    style={{ textDecoration: 'none' }}
-                  >
-                    <Download size={13} /> Аватарка для @BotFather
-                  </a>
+                  {telegramDirectUrl && (
+                    <a
+                      href={telegramDirectUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="pill-btn primary"
+                      style={{ textDecoration: 'none' }}
+                    >
+                      <Send size={13} /> Открыть в Telegram
+                    </a>
+                  )}
                 </div>
 
-                <p style={{ margin: '0 0 10px', fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                  1. Создайте бота в <code>@BotFather</code> и загрузите аватарку командой <code>/setuserpic</code>.<br />
-                  2. Впишите <code>TELEGRAM_BOT_TOKEN</code> в <code>.env</code> (или запустите командой ниже).<br />
-                  3. Команды: <code>/today</code>, <code>/week</code>, <code>/urgent</code>, <code>/ics</code> (шлёт файл календаря), <code>/timetable</code>, <code>/digest</code>, <code>/group_on</code>.
+                <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+                  Отправьте боту фото расписания, скриншот переписки или пересланное сообщение. Он
+                  выделит даты с учётом вашего расписания и пришлёт личную ссылку на ваш календарь и файл <code>.ics</code>.
+                  Доступны команды <code>/today</code>, <code>/week</code>, <code>/urgent</code>, <code>/ics</code>, <code>/digest</code>.
                 </p>
-                <div style={{ display: 'flex', gap: 6 }}>
-                  <input className="apple-input" readOnly value={botLaunchCmd} style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }} />
-                  <button type="button" className="pill-btn" onClick={() => copyCmd('bot', botLaunchCmd)}>
-                    {copied === 'bot' ? <Check size={14} /> : <Copy size={14} />} Команда
-                  </button>
-                </div>
               </div>
 
-              <div style={{ padding: 16, borderRadius: 16, background: 'var(--bg-subtle)', border: '1px solid var(--border)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600, fontSize: 14 }}>
-                  <Chrome size={16} /> Расширение для Chrome / Edge / Arc
+              <div style={{ padding: 18, borderRadius: 18, background: 'var(--bg-subtle)', border: '1px solid var(--border)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600, fontSize: 14.5 }}>
+                  <Chrome size={16} /> Расширение для браузера
                 </div>
-                <p style={{ margin: '6px 0 10px', fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                  1. Откройте <code>chrome://extensions</code> и включите «Режим разработчика».
-                  <br />
-                  2. Нажмите «Загрузить распакованное расширение» и выберите папку:
+                <p style={{ margin: '6px 0 0', fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                  Снимайте скриншот любой вкладки (Telegram Web, VK, LMS) или отправляйте выделенный текст
+                  в Daymark одним кликом правой кнопки мыши.
                 </p>
-                <div style={{ display: 'flex', gap: 6 }}>
-                  <input className="apple-input" readOnly value={extensionPath} style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }} />
-                  <button type="button" className="pill-btn" onClick={() => copyCmd('ext', extensionPath)}>
-                    {copied === 'ext' ? <Check size={14} /> : <Copy size={14} />} Путь
-                  </button>
-                </div>
               </div>
+
+              <details style={{ padding: '12px 16px', borderRadius: 14, background: 'var(--bg-canvas)', border: '1px solid var(--border)' }}>
+                <summary style={{ cursor: 'pointer', fontSize: 12.5, fontWeight: 600, color: 'var(--text-secondary)' }}>
+                  Для владельца / самостоятельный запуск (self-hosting)
+                </summary>
+                <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 10, fontSize: 12.5, color: 'var(--text-secondary)' }}>
+                  <div>
+                    1. Аватарка для <code>@BotFather</code> (<code>/setuserpic</code>):{' '}
+                    <a href="/daymark-icon.png" download="daymark-bot-avatar.png" style={{ color: 'var(--accent)' }}>
+                      скачать PNG
+                    </a>
+                  </div>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <input className="apple-input" readOnly value={botLaunchCmd} style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }} />
+                    <button type="button" className="pill-btn" onClick={() => copyCmd('bot', botLaunchCmd)}>
+                      {copied === 'bot' ? <Check size={14} /> : <Copy size={14} />} Команда
+                    </button>
+                  </div>
+                  <div>
+                    2. Распакованное Chrome-расширение лежит в папке <code>extension/</code> репозитория проекта.
+                  </div>
+                </div>
+              </details>
             </>
           )}
 

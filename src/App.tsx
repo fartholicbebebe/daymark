@@ -61,7 +61,25 @@ const STORAGE_KEYS = {
   theme: 'daymark_theme_v2',
   accent: 'daymark_accent_v1',
   surface: 'daymark_surface_v1',
+  workspaceId: 'daymark_workspace_id_v1',
 };
+
+function resolveWorkspaceId(): string {
+  if (typeof window !== 'undefined') {
+    const params = new URLSearchParams(window.location.search);
+    const fromUrl = params.get('ws')?.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
+    if (fromUrl) {
+      localStorage.setItem(STORAGE_KEYS.workspaceId, fromUrl);
+      return fromUrl;
+    }
+    const existing = localStorage.getItem(STORAGE_KEYS.workspaceId);
+    if (existing) return existing;
+    const generated = `web_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+    localStorage.setItem(STORAGE_KEYS.workspaceId, generated);
+    return generated;
+  }
+  return 'default';
+}
 
 function loadLocal<T>(key: string, fallback: () => T): T {
   try {
@@ -84,10 +102,14 @@ interface IncomingShare {
 }
 
 export function App() {
+  const [workspaceId] = useState<string>(resolveWorkspaceId);
   // Navigation & Theme
-  const [surface, setSurface] = useState<'showcase' | 'workspace'>(() =>
-    loadLocal(STORAGE_KEYS.surface, () => 'showcase')
-  );
+  const [surface, setSurface] = useState<'showcase' | 'workspace'>(() => {
+    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('ws')) {
+      return 'workspace';
+    }
+    return loadLocal(STORAGE_KEYS.surface, () => 'showcase');
+  });
   const [themeMode, setThemeMode] = useState<ThemeMode>(() =>
     loadLocal(STORAGE_KEYS.theme, () => 'dark')
   );
@@ -217,7 +239,7 @@ export function App() {
       return false;
     }
     try {
-      const resp = await fetch(`${settings.serverUrl.replace(/\/$/, '')}/api/health`);
+      const resp = await fetch(`${settings.serverUrl.replace(/\/$/, '')}/api/health?ws=${encodeURIComponent(workspaceId)}`);
       if (!resp.ok) {
         setServerInfo({ online: false });
         return false;
@@ -228,37 +250,60 @@ export function App() {
         sharedAi: data.sharedAi,
         quota: data.quota,
         hasTelegramEnv: Boolean(data.hasTelegramEnv),
+        telegramBotUsername: data.telegramBotUsername || '',
       });
       return true;
     } catch {
       setServerInfo({ online: false });
       return false;
     }
-  }, [settings.serverUrl, settings.syncWithServer]);
+  }, [settings.serverUrl, settings.syncWithServer, workspaceId]);
 
   useEffect(() => {
     checkServerHealth();
   }, [checkServerHealth]);
 
-  // Sync changes to local server when online
+  // Pull remote state when arriving from a personal Telegram link (?ws=tg_...)
+  useEffect(() => {
+    if (!serverInfo.online || !settings.syncWithServer) return;
+    if (!workspaceId.startsWith('tg_')) return;
+    fetch(`${settings.serverUrl.replace(/\/$/, '')}/api/state?ws=${encodeURIComponent(workspaceId)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((remote) => {
+        if (!remote) return;
+        if (Array.isArray(remote.events) && remote.events.length > 0) {
+          setEvents((localPrev) => {
+            const byId = new Map(localPrev.map((e) => [e.id, e]));
+            for (const re of remote.events) byId.set(re.id, re);
+            return Array.from(byId.values());
+          });
+        }
+        if (Array.isArray(remote.timetable) && remote.timetable.length > 0) {
+          setTimetable(remote.timetable);
+        }
+      })
+      .catch(() => {});
+  }, [serverInfo.online, settings.serverUrl, settings.syncWithServer, workspaceId]);
+
+  // Sync changes to personal isolated workspace on server when online
   useEffect(() => {
     if (!serverInfo.online || !settings.syncWithServer) return;
     const timer = window.setTimeout(() => {
-      fetch(`${settings.serverUrl.replace(/\/$/, '')}/api/state`, {
+      fetch(`${settings.serverUrl.replace(/\/$/, '')}/api/state?ws=${encodeURIComponent(workspaceId)}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ events, subjects, timetable }),
+        body: JSON.stringify({ events, subjects, timetable, ws: workspaceId }),
       }).catch(() => {});
-    }, 500);
+    }, 600);
     return () => window.clearTimeout(timer);
-  }, [events, subjects, timetable, serverInfo.online, settings.serverUrl, settings.syncWithServer]);
+  }, [events, subjects, timetable, serverInfo.online, settings.serverUrl, settings.syncWithServer, workspaceId]);
 
-  // Poll server for new events added from Chrome Extension or Telegram Bot
+  // Poll personal workspace for new events added from Telegram Bot / Chrome Extension
   useEffect(() => {
     if (!serverInfo.online || !settings.syncWithServer) return;
     const interval = window.setInterval(async () => {
       try {
-        const resp = await fetch(`${settings.serverUrl.replace(/\/$/, '')}/api/events`);
+        const resp = await fetch(`${settings.serverUrl.replace(/\/$/, '')}/api/events?ws=${encodeURIComponent(workspaceId)}`);
         if (!resp.ok) return;
         const data = await resp.json();
         const remoteEvents: CalendarEvent[] = data.events || [];
@@ -266,7 +311,7 @@ export function App() {
           const localIds = new Set(localPrev.map((e) => e.id));
           const brandNew = remoteEvents.filter((re) => !localIds.has(re.id));
           if (brandNew.length === 0) return localPrev;
-          showToast(`Получено из расширения/бота: ${brandNew.length}`);
+          showToast(`Получено из Telegram / расширения: ${brandNew.length}`);
           return [...localPrev, ...brandNew];
         });
       } catch {
@@ -274,7 +319,7 @@ export function App() {
       }
     }, 6000);
     return () => window.clearInterval(interval);
-  }, [serverInfo.online, settings.serverUrl, settings.syncWithServer, showToast]);
+  }, [serverInfo.online, settings.serverUrl, settings.syncWithServer, workspaceId, showToast]);
 
   // Detect shared calendar hash (#share=...)
   useEffect(() => {
@@ -660,6 +705,7 @@ export function App() {
           themeMode={themeMode}
           resolvedTheme={resolvedTheme}
           onThemeChange={setThemeMode}
+          serverInfo={serverInfo}
           events={events}
           subjects={subjects}
           timetable={timetable}
@@ -1025,6 +1071,7 @@ export function App() {
 
       <ShareModal
         isOpen={shareOpen}
+        workspaceId={workspaceId}
         events={events}
         subjects={subjects}
         timetable={timetable}

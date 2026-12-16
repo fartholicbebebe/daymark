@@ -6,6 +6,7 @@ import { encodeSharePayload } from '../utils/shareCodec';
 
 interface ShareModalProps {
   isOpen: boolean;
+  workspaceId: string;
   events: CalendarEvent[];
   subjects: Subject[];
   timetable: TimetableSlot[];
@@ -17,6 +18,7 @@ interface ShareModalProps {
 
 export const ShareModal: React.FC<ShareModalProps> = ({
   isOpen,
+  workspaceId,
   events,
   subjects,
   timetable,
@@ -33,7 +35,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
 
   if (!isOpen) return null;
 
-  const liveIcsUrl = `${settings.serverUrl.replace(/\/$/, '')}/api/calendar.ics`;
+  const liveIcsUrl = `${settings.serverUrl.replace(/\/$/, '')}/api/calendar.ics?ws=${encodeURIComponent(workspaceId)}`;
 
   const copyText = async (key: string, text: string, label: string) => {
     try {

@@ -2,15 +2,13 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   CalendarDays,
-  Chrome,
+  CalendarSync,
   Clock,
   GitCompareArrows,
   PlayCircle,
   Plus,
-  Send,
-  SlidersHorizontal,
 } from 'lucide-react';
-import { CalendarEvent, DemoPreset, Subject, ThemeMode, TimetableSlot } from '../types';
+import { CalendarEvent, DemoPreset, ServerHealthInfo, Subject, ThemeMode, TimetableSlot } from '../types';
 import { getDemoPresets } from '../data/seed';
 import { renderDemoScreenshotWithBoxes } from '../utils/demoScreenshots';
 import { formatRuDateFull } from '../utils/dates';
@@ -23,6 +21,7 @@ interface ShowcasePageProps {
   themeMode: ThemeMode;
   resolvedTheme: 'light' | 'paper' | 'dark';
   onThemeChange: (mode: ThemeMode) => void;
+  serverInfo: ServerHealthInfo;
   events: CalendarEvent[];
   subjects: Subject[];
   timetable: TimetableSlot[];
@@ -34,6 +33,7 @@ export const ShowcasePage: React.FC<ShowcasePageProps> = ({
   themeMode,
   resolvedTheme,
   onThemeChange,
+  serverInfo,
   events,
   subjects,
   timetable,
@@ -580,17 +580,17 @@ export const ShowcasePage: React.FC<ShowcasePageProps> = ({
         </div>
       </section>
 
-      {/* SECTION 4: UNIFIED ECOSYSTEM */}
+      {/* SECTION 4: UNIFIED CONSUMER-READY ECOSYSTEM (100% Symmetric Apple Pro Cards) */}
       <section className="pro-section reveal" id="ecosystem">
         <div className="pro-section-head">
           <h2 className="pro-section-title">Везде, где приходят задачи.</h2>
           <button
             type="button"
             className="pro-blue-link"
-            onClick={() => onOpenWorkspace('settings')}
+            onClick={() => onOpenWorkspace()}
           >
-            <span>Настройки и API</span>
-            <SlidersHorizontal size={15} />
+            <span>Открыть календарь</span>
+            <ArrowRight size={16} />
           </button>
         </div>
 
@@ -599,10 +599,10 @@ export const ShowcasePage: React.FC<ShowcasePageProps> = ({
             <div className="eco-icon">
               <CalendarDays size={20} />
             </div>
-            <h4>Веб-календарь + PWA</h4>
+            <h4>Веб-календарь и PWA</h4>
             <p>
-              4 вида (Месяц, Неделя, Список, Нагрузка), перетаскивание событий по дням, все 4 темы
-              и мгновенная вставка скринов по Ctrl+V.
+              4 вида (Месяц, Неделя, Список, Нагрузка), быстрый ввод естественным языком, таймер
+              фокуса и вставка скринов по Ctrl+V.
             </p>
             <button type="button" className="bento-action" onClick={() => onOpenWorkspace()}>
               Перейти в календарь <ArrowRight size={14} />
@@ -611,39 +611,48 @@ export const ShowcasePage: React.FC<ShowcasePageProps> = ({
 
           <article className="specular-tile eco-card" onMouseMove={handleTileMouseMove}>
             <div className="eco-icon">
-              <Chrome size={20} />
+              <CalendarSync size={20} />
             </div>
-            <h4>Расширение для Chrome</h4>
+            <h4>Apple и Google Calendar</h4>
             <p>
-              Снимайте скриншот активной вкладки или отправляйте выделенный текст из Telegram Web и
-              портала вуза правым кликом.
+              Подпишитесь на личную .ics-ленту один раз — все новые дедлайны и переносы сами
+              появятся на вашем телефоне с напоминаниями.
             </p>
-            <button type="button" className="bento-action" onClick={() => onOpenWorkspace('settings')}>
-              Инструкция установки <ArrowRight size={14} />
+            <button type="button" className="bento-action" onClick={() => onOpenWorkspace('share')}>
+              Подключить календарь <ArrowRight size={14} />
             </button>
           </article>
 
           <article className="specular-tile eco-card" onMouseMove={handleTileMouseMove}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 2 }}>
+            <div className="eco-icon" style={{ padding: 0, overflow: 'hidden', borderColor: 'var(--border-strong)' }}>
               <img
                 src="/daymark-icon.png"
-                alt="Daymark Telegram Bot"
+                alt="Telegram-бот Daymark"
                 width={42}
                 height={42}
-                style={{ borderRadius: 12, border: '1px solid var(--border-strong)', display: 'block' }}
+                style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover' }}
               />
-              <div>
-                <h4 style={{ margin: 0 }}>Telegram-бот Daymark</h4>
-                <span style={{ fontSize: 11.5, color: 'var(--aurora-1)' }}>Личка · Группы · .ics файл</span>
-              </div>
             </div>
+            <h4>Telegram-бот Daymark</h4>
             <p>
-              Пересылайте скрины и сообщения боту или добавьте его в чат группы — он извлечёт даты,
-              пришлёт .ics прямо в Telegram и синхронизирует веб-календарь.
+              Пересылайте скрины и сообщения в личку или добавьте бота в чат группы — он извлечёт
+              даты и обновит ваш личный календарь.
             </p>
-            <button type="button" className="bento-action" onClick={() => onOpenWorkspace('settings')}>
-              Подключить бота и скачать аватарку <ArrowRight size={14} />
-            </button>
+            {serverInfo.telegramBotUsername ? (
+              <a
+                href={`https://t.me/${serverInfo.telegramBotUsername}`}
+                target="_blank"
+                rel="noreferrer"
+                className="bento-action"
+                style={{ textDecoration: 'none' }}
+              >
+                Открыть бота в Telegram <ArrowRight size={14} />
+              </a>
+            ) : (
+              <button type="button" className="bento-action" onClick={() => onOpenWorkspace('settings')}>
+                Открыть Telegram-бота <ArrowRight size={14} />
+              </button>
+            )}
           </article>
         </div>
       </section>

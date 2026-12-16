@@ -53,6 +53,7 @@ export function createTelegramBot({
   const pendingDrafts = new Map();
   const groupAutoScan = new Map();
   let offset = 0;
+  let botUsername = process.env.TELEGRAM_BOT_USERNAME || '';
 
   async function tg(method, payload = {}) {
     const resp = await fetch(`${API}/${method}`, {
@@ -63,6 +64,18 @@ export function createTelegramBot({
     const data = await resp.json();
     if (!data.ok) throw new Error(`Telegram ${method}: ${data.description}`);
     return data.result;
+  }
+
+  async function fetchBotUsername() {
+    try {
+      const me = await tg('getMe');
+      if (me?.username) botUsername = me.username;
+    } catch {}
+    return botUsername;
+  }
+
+  function wsParamForChat(chatId) {
+    return `tg_${String(chatId).replace(/[^a-zA-Z0-9_-]/g, '')}`;
   }
 
   async function tgSendIcsFile(chatId, icsContent, caption) {
@@ -77,9 +90,9 @@ export function createTelegramBot({
     return data.result;
   }
 
-  async function fetchStore() {
+  async function fetchStore(ws) {
     try {
-      const r = await fetch(`${SERVER_URL}/api/state`);
+      const r = await fetch(`${SERVER_URL}/api/state?ws=${encodeURIComponent(ws)}`);
       if (r.ok) return await r.json();
     } catch {}
     return { events: [], subjects: [], timetable: [] };
@@ -101,9 +114,9 @@ export function createTelegramBot({
     return `data:${mimeType};base64,${buf.toString('base64')}`;
   }
 
-  async function parseViaServerOrLocal({ text, imageBase64, mimeType, sourceLabel, userId }) {
+  async function parseViaServerOrLocal({ text, imageBase64, mimeType, sourceLabel, userId, ws }) {
     try {
-      const resp = await fetch(`${SERVER_URL}/api/parse`, {
+      const resp = await fetch(`${SERVER_URL}/api/parse?ws=${encodeURIComponent(ws)}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -113,13 +126,14 @@ export function createTelegramBot({
           sourceLabel,
           provider: 'auto',
           userId,
+          ws,
           referenceDate: new Date().toISOString(),
         }),
       });
       if (resp.ok) return await resp.json();
     } catch {}
 
-    const store = await fetchStore();
+    const store = await fetchStore(ws);
     return {
       engine: 'local',
       candidates: parseTextToEvents({
@@ -186,20 +200,22 @@ export function createTelegramBot({
 
   async function handleMessage(msg) {
     const chatId = msg.chat.id;
+    const ws = wsParamForChat(chatId);
+    const personalWebUrl = `${WEB_URL}/?ws=${encodeURIComponent(ws)}`;
     const text = (msg.text || msg.caption || '').trim();
     const cmd = text.split(/[\s@]/)[0].toLowerCase();
     const isGroup = msg.chat.type === 'group' || msg.chat.type === 'supergroup';
     const userId = `tg:${msg.from?.id || chatId}`;
 
     if (cmd === '/start' || cmd === '/help') {
-      const [store, health] = await Promise.all([fetchStore(), fetchHealth()]);
+      const [store, health] = await Promise.all([fetchStore(ws), fetchHealth()]);
       const activeCount = store.events.filter((e) => !e.completed).length;
       const aiLine = health?.sharedAi?.configured
-        ? `AI Vision: <b>${escapeHtml(health.sharedAi.label)}</b> (работает для всех)`
-        : 'AI Vision: <i>локальный разбор текста (добавьте GEMINI_API_KEY в переменные окружения)</i>';
+        ? `AI Vision: <b>${escapeHtml(health.sharedAi.label)}</b>`
+        : 'AI Vision: <i>локальный разбор текста</i>';
 
       const openBtn = WEB_URL.startsWith('https://')
-        ? { inline_keyboard: [[{ text: 'Открыть календарь Daymark', url: WEB_URL }]] }
+        ? { inline_keyboard: [[{ text: 'Открыть мой календарь Daymark', url: personalWebUrl }]] }
         : undefined;
 
       return tg('sendMessage', {
@@ -209,18 +225,18 @@ export function createTelegramBot({
         text: [
           '<b>Daymark — режим ясности в Telegram</b>',
           '',
-          'Перешлите сюда сообщение из учебного/рабочего чата или отправьте скриншот — я сам извлеку предмет, дату, проверю переносы и добавлю задачу в календарь.',
+          'Перешлите сюда сообщение из учебного/рабочего чата или отправьте скриншот — я сам извлеку предмет, дату, проверю переносы и добавлю задачу в ваш личный календарь.',
           '',
           '<b>Команды:</b>',
           '/today — задачи на сегодня (с кнопкой «Готово»)',
           '/urgent — горящие дедлайны (72 ч)',
           '/week — план на 7 дней',
-          '/ics — получить файл <code>daymark.ics</code> для Apple / Google Calendar',
+          '/ics — файл календаря для Apple / Google Calendar',
           '/timetable — базовое расписание (/addclass Пн 10:10-11:40 Матанализ Г-402)',
-          '/digest — красивый список недели для пересылки в чат группы',
+          '/digest — сводка недели для пересылки в чат группы',
           '',
           aiLine,
-          `Активных задач: <b>${activeCount}</b>`,
+          `Ваших активных задач: <b>${activeCount}</b>`,
         ].join('\n'),
       });
     }
@@ -242,7 +258,7 @@ export function createTelegramBot({
     }
 
     if (cmd === '/today' || cmd === '/urgent' || cmd === '/week') {
-      const store = await fetchStore();
+      const store = await fetchStore(ws);
       const today = new Date().toISOString().slice(0, 10);
       const limitDays = cmd === '/today' ? 0 : cmd === '/urgent' ? 3 : 7;
       const maxIso = shiftIsoDate(today, limitDays);
@@ -284,7 +300,7 @@ export function createTelegramBot({
     }
 
     if (cmd === '/digest') {
-      const store = await fetchStore();
+      const store = await fetchStore(ws);
       const today = new Date().toISOString().slice(0, 10);
       const active = store.events
         .filter((e) => !e.completed && e.date >= today)
@@ -302,7 +318,7 @@ export function createTelegramBot({
     }
 
     if (cmd === '/timetable') {
-      const store = await fetchStore();
+      const store = await fetchStore(ws);
       const slots = (store.timetable || []).sort(
         (a, b) => a.dayOfWeek - b.dayOfWeek || (a.startTime || '').localeCompare(b.startTime || '')
       );
@@ -345,10 +361,10 @@ export function createTelegramBot({
           text: 'Проверьте день и время. Пример: <code>/addclass Вт 12:00-13:30 Физика Ф-108</code>',
         });
       }
-      await fetch(`${SERVER_URL}/api/timetable`, {
+      await fetch(`${SERVER_URL}/api/timetable?ws=${encodeURIComponent(ws)}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ dayOfWeek, startTime, endTime, subject, room, kind: 'lecture' }),
+        body: JSON.stringify({ dayOfWeek, startTime, endTime, subject, room, kind: 'lecture', ws }),
       });
       return tg('sendMessage', {
         chat_id: chatId,
@@ -358,13 +374,14 @@ export function createTelegramBot({
     }
 
     if (cmd === '/ics') {
-      const store = await fetchStore();
+      const store = await fetchStore(ws);
       const ics = buildIcsCalendar(store.events, 'Daymark — Дедлайны и расписание');
-      const feedLink = WEB_URL.startsWith('https://') ? `${WEB_URL}/api/calendar.ics` : `${SERVER_URL}/api/calendar.ics`;
+      const feedBase = WEB_URL.startsWith('https://') ? WEB_URL : SERVER_URL;
+      const feedLink = `${feedBase}/api/calendar.ics?ws=${encodeURIComponent(ws)}`;
       return tgSendIcsFile(
         chatId,
         ics,
-        `Нажмите на файл, чтобы добавить все задачи (${store.events.length}) в Apple / Google Calendar.\nЖивая ссылка: <code>${escapeHtml(feedLink)}</code>`
+        `Нажмите на файл, чтобы добавить ваши задачи (${store.events.length}) в Apple / Google Calendar.\nЛичная live-ссылка: <code>${escapeHtml(feedLink)}</code>`
       );
     }
 
@@ -401,12 +418,12 @@ export function createTelegramBot({
       ? `Telegram · ${msg.chat.title || 'Групповой чат'}`
       : 'Telegram-бот';
 
-    const parsed = await parseViaServerOrLocal({ text, imageBase64, mimeType, sourceLabel, userId });
+    const parsed = await parseViaServerOrLocal({ text, imageBase64, mimeType, sourceLabel, userId, ws });
     const candidates = parsed.candidates || [];
     if (candidates.length === 0) return;
 
     const draftId = `d${Date.now().toString(36)}${Math.random().toString(36).slice(2, 4)}`;
-    pendingDrafts.set(draftId, { candidates, engine: parsed.engine, quota: parsed.quota });
+    pendingDrafts.set(draftId, { candidates, engine: parsed.engine, quota: parsed.quota, ws });
 
     if (pendingDrafts.size > 200) {
       const oldestKey = pendingDrafts.keys().next().value;
@@ -424,9 +441,10 @@ export function createTelegramBot({
 
   async function handleCallback(cb) {
     const [action, targetId] = (cb.data || '').split(':');
+    const chatWs = wsParamForChat(cb.message.chat.id);
 
     if (action === 'done' && targetId) {
-      await fetch(`${SERVER_URL}/api/events/${encodeURIComponent(targetId)}`, {
+      await fetch(`${SERVER_URL}/api/events/${encodeURIComponent(targetId)}?ws=${encodeURIComponent(chatWs)}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ completed: true }),
@@ -475,19 +493,24 @@ export function createTelegramBot({
         updateEventId: c.conflict && c.resolutionMode === 'update' ? c.conflict.matchedEventId : undefined,
       }));
 
-      await fetch(`${SERVER_URL}/api/events`, {
+      const draftWs = draft.ws || chatWs;
+      await fetch(`${SERVER_URL}/api/events?ws=${encodeURIComponent(draftWs)}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ events }),
+        body: JSON.stringify({ events, ws: draftWs }),
       });
 
       pendingDrafts.delete(targetId);
       await tg('answerCallbackQuery', { callback_query_id: cb.id, text: 'Добавлено в Daymark!' });
+      const personalUrl = `${WEB_URL}/?ws=${encodeURIComponent(draftWs)}`;
       await tg('editMessageText', {
         chat_id: cb.message.chat.id,
         message_id: cb.message.message_id,
         parse_mode: 'HTML',
-        text: `✅ <b>Сохранено в календарь Daymark (${events.length})</b>\n\n${events.map(formatEventLine).join('\n')}`,
+        reply_markup: WEB_URL.startsWith('https://')
+          ? { inline_keyboard: [[{ text: 'Открыть календарь', url: personalUrl }]] }
+          : undefined,
+        text: `✅ <b>Сохранено в ваш календарь Daymark (${events.length})</b>\n\n${events.map(formatEventLine).join('\n')}`,
       });
     }
   }
@@ -502,13 +525,15 @@ export function createTelegramBot({
   }
 
   async function registerWebhook(webhookUrl) {
+    await fetchBotUsername();
     await setupCommands();
     await tg('setWebhook', { url: webhookUrl, allowed_updates: ['message', 'callback_query'] });
-    console.log(`  Daymark Telegram Bot Webhook активен: ${webhookUrl}`);
+    console.log(`  Daymark Telegram Bot Webhook активен: ${webhookUrl}${botUsername ? ` (@${botUsername})` : ''}`);
   }
 
   async function startPolling() {
     await tg('deleteWebhook').catch(() => {});
+    await fetchBotUsername();
     await setupCommands();
     console.log(`\n  Daymark Telegram Bot запущен в polling-режиме (сервер: ${SERVER_URL})`);
     if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY) {
@@ -538,7 +563,14 @@ export function createTelegramBot({
     }
   }
 
-  return { setupCommands, registerWebhook, handleUpdate, startPolling };
+  return {
+    setupCommands,
+    registerWebhook,
+    handleUpdate,
+    startPolling,
+    fetchBotUsername,
+    getBotUsername: () => botUsername,
+  };
 }
 
 // Run standalone polling only when launched directly (`node bot/index.mjs`)
