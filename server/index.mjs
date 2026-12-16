@@ -68,7 +68,7 @@ function getSharedProviderInfo() {
       configured: true,
       provider: 'gemini',
       label: 'Gemini Vision (общий)',
-      model: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+      model: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
     };
   }
   if (process.env.OPENROUTER_API_KEY) {
@@ -240,8 +240,9 @@ function extractJsonArray(rawText) {
 }
 
 async function callGeminiVision({ apiKey, model, prompt, imageBase64, mimeType }) {
-  const targetModel = model || 'gemini-2.5-flash';
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(targetModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const candidates = Array.from(
+    new Set([model || 'gemini-3.5-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.0-flash', 'gemini-2.5-flash-lite'])
+  );
   const parts = [{ text: prompt }];
   if (imageBase64) {
     const cleanBase64 = imageBase64.includes(',') ? imageBase64.split(',')[1] : imageBase64;
@@ -252,21 +253,29 @@ async function callGeminiVision({ apiKey, model, prompt, imageBase64, mimeType }
       },
     });
   }
-  const resp = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ parts }],
-      generationConfig: { temperature: 0.15 },
-    }),
-  });
-  if (!resp.ok) {
+
+  let lastError = null;
+  for (const targetModel of candidates) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(targetModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const resp = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts }],
+        generationConfig: { temperature: 0.15 },
+      }),
+    });
+    if (resp.ok) {
+      const json = await resp.json();
+      const text = json?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
+      return extractJsonArray(text);
+    }
     const errText = await resp.text();
-    throw new Error(`Gemini API ${resp.status}: ${errText.slice(0, 220)}`);
+    lastError = new Error(`Gemini API ${resp.status}: ${errText.slice(0, 220)}`);
+    // Only cascade to next fallback model if this model name is deprecated/not found
+    if (resp.status !== 404 && resp.status !== 400) break;
   }
-  const json = await resp.json();
-  const text = json?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
-  return extractJsonArray(text);
+  throw lastError || new Error('Gemini API call failed');
 }
 
 async function callOpenAiCompatibleVision({ apiKey, baseUrl, model, prompt, imageBase64, mimeType, extraHeaders = {} }) {
@@ -529,7 +538,7 @@ const server = http.createServer(async (req, res) => {
       if (userByokKey && requestedProvider !== 'local') {
         activeProvider = requestedProvider;
         activeKey = userByokKey;
-        activeModel = body.model || (requestedProvider === 'gemini' ? 'gemini-2.5-flash' : 'gpt-4o-mini');
+        activeModel = body.model || (requestedProvider === 'gemini' ? 'gemini-3.5-flash-lite' : 'gpt-4o-mini');
       } else if (shared.configured && (requestedProvider === 'auto' || requestedProvider === 'shared' || body.imageBase64)) {
         if (quota.remaining > 0) {
           activeProvider = shared.provider;

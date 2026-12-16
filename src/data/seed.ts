@@ -54,7 +54,7 @@ export function getDefaultServerUrl(): string {
 export const DEFAULT_SETTINGS: AiSettings = {
   provider: 'auto',
   apiKey: '',
-  model: 'gemini-2.5-flash',
+  model: 'gemini-3.5-flash-lite',
   baseUrl: 'https://api.openai.com/v1',
   syncWithServer: true,
   serverUrl: getDefaultServerUrl(),

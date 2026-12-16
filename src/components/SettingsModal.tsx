@@ -249,7 +249,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           provider: id,
                           model:
                             id === 'gemini'
-                              ? 'gemini-2.5-flash'
+                              ? 'gemini-3.5-flash-lite'
                               : id === 'openrouter'
                               ? 'google/gemini-2.5-flash'
                               : id === 'openai'

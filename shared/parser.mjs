@@ -404,12 +404,17 @@ function findMatchingExistingEvent(candidate, existingEvents = []) {
   const candText = `${candidate.title} ${candidate.notes || ''}`.toLowerCase();
   const isRescheduleText = /(перенес|перенос|сдвин|новая дата|вместо|отложил|продлил)/i.test(candText);
 
-  // Extract strong tokens (numbers like №3 / #2 and stems >= 4 chars)
-  const candNums = candText.match(/(?:№|#)?\d+/g) || [];
+  const subjStem = (candidate.subject || '').toLowerCase().slice(0, 5);
+  const stopWords = new Set([
+    'сдать', 'нужно', 'дедлайн', 'перенесли', 'завтра', 'через', 'неделю', 'ребята',
+    'следующей', 'паре', 'важно', 'срочно', 'матан', 'матану', 'физике', 'алгоритмам',
+  ]);
+
+  const candNums = (candText.match(/(?:№|#)\s*\d+/g) || []).map((n) => n.replace(/\D/g, ''));
   const candTokens = candText
     .replace(/[^a-zа-яё0-9\s]/gi, ' ')
     .split(/\s+/)
-    .filter((w) => w.length >= 4 && !['сдать', 'нужно', 'дедлайн', 'перенесли', 'завтра', 'через', 'неделю', 'ребята'].includes(w));
+    .filter((w) => w.length >= 4 && !stopWords.has(w) && (!subjStem || !w.startsWith(subjStem)));
 
   let bestMatch = null;
   let bestScore = 0;
@@ -417,27 +422,32 @@ function findMatchingExistingEvent(candidate, existingEvents = []) {
   for (const ev of existingEvents) {
     if (ev.completed) continue;
     let score = 0;
-    const evText = `${ev.title} ${ev.subject}`.toLowerCase();
+    const evTitle = (ev.title || '').toLowerCase();
     const sameSubject = ev.subject && candidate.subject && ev.subject.toLowerCase() === candidate.subject.toLowerCase();
-    if (sameSubject) score += 2;
+    if (!sameSubject) continue;
+    score += 2;
 
-    // Matching lab/task number is a very strong signal (e.g., "лаба 3" / "№3")
-    const evNums = evText.match(/(?:№|#)?\d+/g) || [];
-    const numMatch = candNums.some((n) => evNums.includes(n));
-    if (numMatch && sameSubject) score += 4;
+    // Matching task/lab number (e.g., №3 == №3) is a strong match; mismatching numbers (№5 != №3) disqualifies!
+    const evNums = (evTitle.match(/(?:№|#)\s*\d+/g) || []).map((n) => n.replace(/\D/g, ''));
+    if (candNums.length > 0 && evNums.length > 0) {
+      const numMatch = candNums.some((n) => evNums.includes(n));
+      if (!numMatch) continue;
+      score += 5;
+    }
 
-    // Shared meaningful stems
+    // Compare strictly against existing event TITLE (not subject name!)
     let sharedWords = 0;
     for (const tok of candTokens) {
-      if (evText.includes(tok.slice(0, Math.min(tok.length, 5)))) sharedWords += 1;
+      const stem = tok.slice(0, Math.min(tok.length, 4));
+      if (stem.length >= 4 && evTitle.includes(stem)) sharedWords += 1;
     }
     score += sharedWords * 2;
 
-    if (isRescheduleText && sameSubject && (sharedWords >= 1 || numMatch)) {
+    if (isRescheduleText && sharedWords >= 1) {
       score += 3;
     }
 
-    if (score >= 5 && score > bestScore) {
+    if (score >= 6 && score > bestScore) {
       bestScore = score;
       bestMatch = ev;
     }
