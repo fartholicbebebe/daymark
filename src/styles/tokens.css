@@ -1,0 +1,490 @@
+/* Daymark Pro Design System — apple.com MacBook Pro Obsidian + Gallery Light + Warm Paper */
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --bg-canvas: #000000;
+  --bg-stage: #121214;
+  --bg-tile: #000000;
+  --bg-subtle: #111113;
+  --bg-sidebar: rgba(16, 16, 18, 0.82);
+  --bg-nav: rgba(12, 12, 14, 0.72);
+  --bg-elevated: #161618;
+  --bg-elevated-2: #222226;
+  --bg-input: #141416;
+  --bg-pill: rgba(29, 29, 32, 0.78);
+  --bg-hover: rgba(255, 255, 255, 0.065);
+  --bg-active: rgba(255, 255, 255, 0.115);
+  --bg-segment: rgba(255, 255, 255, 0.085);
+  --bg-segment-thumb: #2E2E33;
+
+  --border: rgba(255, 255, 255, 0.085);
+  --border-strong: rgba(255, 255, 255, 0.17);
+  --border-grid: rgba(255, 255, 255, 0.065);
+  --specular-line: rgba(255, 255, 255, 0.14);
+
+  --text-primary: #F5F5F7;
+  --text-secondary: #A1A1A6;
+  --text-tertiary: #6E6E73;
+  --text-inverse: #000000;
+
+  /* Apple MacBook Pro M6 Iridescent Spectral Palette */
+  --aurora-1: #7DF5D4;
+  --aurora-2: #68B8FF;
+  --aurora-3: #A6C8FF;
+  --aurora-4: #2979FF;
+  --aurora-deep: #0B3A35;
+  --stat-lime: linear-gradient(135deg, #D5FFA8 0%, #9AF07A 55%, #6FE3A8 100%);
+  --icon-pink: #FF78B4;
+  --icon-amber: #FF9F43;
+  --icon-cyan: #72E8D8;
+  --hero-headline-grad: linear-gradient(108deg, #FFFFFF 0%, #D9EEF8 32%, #8EE5DC 56%, #74A9FF 82%, #D7E6FF 100%);
+  --btn-aurora-grad: linear-gradient(112deg, #0071E3 0%, #1B8BFF 34%, #10B9A8 56%, #337DFF 80%, #0071E3 100%);
+  --btn-sheen-soft: linear-gradient(115deg, transparent 0%, rgba(125, 245, 212, 0.14) 45%, rgba(104, 184, 255, 0.16) 55%, transparent 100%);
+
+  --red: #FF453A;
+  --red-soft: rgba(255, 69, 58, 0.16);
+  --amber: #FF9F0A;
+  --amber-soft: rgba(255, 159, 10, 0.15);
+  --green: #30D158;
+  --green-soft: rgba(48, 209, 88, 0.15);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.55);
+  --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --shadow-lg: 0 32px 84px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.09);
+  --shadow-window: 0 40px 100px rgba(0, 0, 0, 0.82), 0 0 0 1px rgba(255, 255, 255, 0.11);
+
+  --ease-apple: cubic-bezier(0.28, 0.11, 0.32, 1);
+  --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --bg-canvas: #FFFFFF;
+  --bg-stage: #F5F5F7;
+  --bg-tile: #FFFFFF;
+  --bg-subtle: #F5F5F7;
+  --bg-sidebar: rgba(245, 245, 247, 0.84);
+  --bg-nav: rgba(255, 255, 255, 0.78);
+  --bg-elevated: #FFFFFF;
+  --bg-elevated-2: #F5F5F7;
+  --bg-input: #F5F5F7;
+  --bg-pill: rgba(245, 245, 247, 0.88);
+  --bg-hover: rgba(0, 0, 0, 0.042);
+  --bg-active: rgba(0, 0, 0, 0.075);
+  --bg-segment: rgba(0, 0, 0, 0.055);
+  --bg-segment-thumb: #FFFFFF;
+
+  --border: rgba(0, 0, 0, 0.08);
+  --border-strong: rgba(0, 0, 0, 0.15);
+  --border-grid: rgba(0, 0, 0, 0.065);
+  --specular-line: rgba(255, 255, 255, 0.9);
+
+  --text-primary: #1D1D1F;
+  --text-secondary: #6E6E73;
+  --text-tertiary: #86868B;
+  --text-inverse: #FFFFFF;
+
+  --aurora-1: #00A896;
+  --aurora-2: #0071E3;
+  --aurora-3: #4F7BFF;
+  --aurora-4: #1D4ED8;
+  --aurora-deep: #D9F2EE;
+  --stat-lime: linear-gradient(135deg, #1E7F43 0%, #0E9F6E 55%, #0071E3 100%);
+  --icon-pink: #E11D74;
+  --icon-amber: #D97706;
+  --icon-cyan: #0D9488;
+  --hero-headline-grad: linear-gradient(108deg, #1D1D1F 0%, #24405C 35%, #0071E3 64%, #0B8B7C 100%);
+  --btn-aurora-grad: linear-gradient(112deg, #0071E3 0%, #0E87F2 36%, #0EA5A4 58%, #2563EB 82%, #0071E3 100%);
+  --btn-sheen-soft: linear-gradient(115deg, transparent 0%, rgba(14, 165, 164, 0.11) 45%, rgba(0, 113, 227, 0.13) 55%, transparent 100%);
+
+  --red: #FF3B30;
+  --red-soft: rgba(255, 59, 48, 0.10);
+  --amber: #C96A00;
+  --amber-soft: rgba(255, 149, 0, 0.13);
+  --green: #248A3D;
+  --green-soft: rgba(52, 199, 89, 0.13);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-lg: 0 28px 68px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.05);
+  --shadow-window: 0 34px 86px rgba(0, 0, 0, 0.10), 0 0 0 1px rgba(0, 0, 0, 0.06);
+}
+
+[data-theme="paper"] {
+  color-scheme: light;
+  --bg-canvas: #FBF9F5;
+  --bg-stage: #F1ECE2;
+  --bg-tile: #FFFDF9;
+  --bg-subtle: #F2EEE5;
+  --bg-sidebar: rgba(242, 238, 229, 0.88);
+  --bg-nav: rgba(251, 249, 245, 0.84);
+  --bg-elevated: #FFFDF9;
+  --bg-elevated-2: #EFEAE0;
+  --bg-input: #F2EEE5;
+  --bg-pill: rgba(242, 238, 229, 0.90);
+  --bg-hover: rgba(28, 25, 23, 0.045);
+  --bg-active: rgba(28, 25, 23, 0.085);
+  --bg-segment: rgba(28, 25, 23, 0.06);
+  --bg-segment-thumb: #FFFDF9;
+
+  --border: rgba(28, 25, 23, 0.09);
+  --border-strong: rgba(28, 25, 23, 0.17);
+  --border-grid: rgba(28, 25, 23, 0.075);
+  --specular-line: rgba(255, 255, 255, 0.75);
+
+  --text-primary: #1C1917;
+  --text-secondary: #686058;
+  --text-tertiary: #8A8177;
+  --text-inverse: #FFFDF9;
+
+  --aurora-1: #0F766E;
+  --aurora-2: #B45309;
+  --aurora-3: #1D4ED8;
+  --aurora-4: #374151;
+  --aurora-deep: #E5DED0;
+  --stat-lime: linear-gradient(135deg, #227A38 0%, #0F766E 60%, #B45309 100%);
+  --icon-pink: #BE185D;
+  --icon-amber: #C2610C;
+  --icon-cyan: #0F766E;
+  --hero-headline-grad: linear-gradient(108deg, #1C1917 0%, #574534 38%, #0F766E 70%, #1D4ED8 100%);
+  --btn-aurora-grad: linear-gradient(112deg, #0F766E 0%, #0071E3 42%, #14B8A6 64%, #1D4ED8 85%, #0F766E 100%);
+  --btn-sheen-soft: linear-gradient(115deg, transparent 0%, rgba(15, 118, 110, 0.11) 45%, rgba(217, 119, 6, 0.11) 55%, transparent 100%);
+
+  --red: #D93829;
+  --red-soft: rgba(217, 56, 41, 0.10);
+  --amber: #B25E00;
+  --amber-soft: rgba(178, 94, 0, 0.12);
+  --green: #227A38;
+  --green-soft: rgba(34, 122, 56, 0.12);
+
+  --shadow-sm: 0 1px 2px rgba(28, 25, 23, 0.05);
+  --shadow-md: 0 6px 20px rgba(28, 25, 23, 0.06), 0 1px 2px rgba(28, 25, 23, 0.04);
+  --shadow-lg: 0 28px 68px rgba(28, 25, 23, 0.13), 0 2px 8px rgba(28, 25, 23, 0.05);
+  --shadow-window: 0 34px 86px rgba(28, 25, 23, 0.10), 0 0 0 1px rgba(28, 25, 23, 0.08);
+}
+
+/* Native macOS Accent Colors */
+:root,
+[data-accent="blue"] {
+  --accent: #0071E3;
+  --accent-hover: #147CE5;
+  --accent-soft: rgba(0, 113, 227, 0.13);
+  --accent-ring: rgba(0, 113, 227, 0.32);
+}
+
+[data-theme="dark"][data-accent="blue"] {
+  --accent: #0071E3;
+  --accent-hover: #1A84F2;
+  --accent-soft: rgba(10, 132, 255, 0.18);
+  --accent-ring: rgba(41, 151, 255, 0.36);
+}
+
+[data-accent="graphite"] {
+  --accent: #1D1D1F;
+  --accent-hover: #333336;
+  --accent-soft: rgba(29, 29, 31, 0.09);
+  --accent-ring: rgba(29, 29, 31, 0.22);
+}
+
+[data-theme="dark"][data-accent="graphite"] {
+  --accent: #E5E5EA;
+  --accent-hover: #FFFFFF;
+  --accent-soft: rgba(229, 229, 234, 0.14);
+  --accent-ring: rgba(229, 229, 234, 0.28);
+}
+
+[data-accent="coral"] {
+  --accent: #E03126;
+  --accent-hover: #FF3B30;
+  --accent-soft: rgba(255, 59, 48, 0.13);
+  --accent-ring: rgba(255, 59, 48, 0.30);
+}
+
+[data-accent="indigo"] {
+  --accent: #5856D6;
+  --accent-hover: #6967E8;
+  --accent-soft: rgba(88, 86, 214, 0.15);
+  --accent-ring: rgba(88, 86, 214, 0.30);
+}
+
+[data-accent="forest"] {
+  --accent: #248A3D;
+  --accent-hover: #2BA649;
+  --accent-soft: rgba(36, 138, 61, 0.14);
+  --accent-ring: rgba(36, 138, 61, 0.30);
+}
+
+[data-accent="amber"] {
+  --accent: #C96A00;
+  --accent-hover: #E07800;
+  --accent-soft: rgba(201, 106, 0, 0.14);
+  --accent-ring: rgba(201, 106, 0, 0.30);
+}
+
+/* Base Reset */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-sans);
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  transition: background-color 0.2s var(--ease-apple), color 0.2s var(--ease-apple);
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Scrollbar refinement */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-tertiary);
+}
+
+/* ===== PRO MOTION KEYFRAMES ===== */
+
+/* Flowing iridescent aurora shimmer (MacBook Pro M6 display sheen) */
+@keyframes auroraFlow {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+/* Breathing optical glow behind hero sculpture */
+@keyframes opticalBreathe {
+  0%, 100% {
+    transform: translate3d(-50%, 0, 0) scale(1);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translate3d(-50%, -8px, 0) scale(1.06);
+    opacity: 0.96;
+  }
+}
+
+/* Razor-thin specular gleam traveling across beveled metallic edge */
+@keyframes edgeGleam {
+  0% {
+    transform: translateX(-120%) skewX(-22deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(260%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+/* Subtle metallic sheen across primary buttons on hover */
+@keyframes buttonSheen {
+  0% {
+    transform: translateX(-140%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(240%) skewX(-20deg);
+  }
+}
+
+/* Live Text iOS Prism Scan Beam */
+@keyframes liveTextSweep {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  14% {
+    opacity: 1;
+  }
+  86% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(440%);
+    opacity: 0;
+  }
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes modalAppear {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes drawerSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes pillLand {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes viewFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Scroll-reveal utility */
+.reveal {
+  opacity: 0;
+  transform: translateY(26px) scale(0.985);
+  transition: opacity 0.85s var(--ease-spring), transform 0.85s var(--ease-spring);
+  will-change: opacity, transform;
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+/* Aurora procedural shader canvas with feathered radial edge melt */
+.aurora-shader-canvas {
+  position: absolute;
+  inset: -40px -80px;
+  width: calc(100% + 160px);
+  height: calc(100% + 80px);
+  pointer-events: none;
+  z-index: 0;
+  mask-image: radial-gradient(ellipse 64% 64% at 50% 50%, #000 28%, transparent 94%);
+  -webkit-mask-image: radial-gradient(ellipse 64% 64% at 50% 50%, #000 28%, transparent 94%);
+}
+
+/* Print / PDF clean schedule view */
+@media print {
+  .ws-toolbar,
+  .ws-sidebar,
+  .quick-add-wrap,
+  .inspector-drawer,
+  .mobile-bottom-nav,
+  .focus-island,
+  .toast-pill,
+  .modal-backdrop {
+    display: none !important;
+  }
+  .workspace-shell,
+  .ws-body,
+  .ws-main {
+    height: auto !important;
+    overflow: visible !important;
+    background: #FFFFFF !important;
+    color: #000000 !important;
+  }
+  .month-grid,
+  .agenda-view {
+    overflow: visible !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+}

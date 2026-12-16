@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="14" y1="8" x2="114" y2="122" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1C1F26"/>
+      <stop offset="1" stop-color="#07080A"/>
+    </linearGradient>
+    <linearGradient id="prism" x1="28" y1="24" x2="100" y2="104" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7DF5D4"/>
+      <stop offset="0.52" stop-color="#68B8FF"/>
+      <stop offset="1" stop-color="#2979FF"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="16" y1="12" x2="112" y2="116" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF" stop-opacity="0.4"/>
+      <stop offset="0.5" stop-color="#7DF5D4" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.06"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="32" fill="url(#bg)"/>
+  <rect x="5.5" y="5.5" width="117" height="117" rx="30.5" stroke="url(#rim)" stroke-width="3"/>
+  <ellipse cx="70" cy="60" rx="38" ry="32" fill="url(#prism)" fill-opacity="0.16"/>
+  <path d="M40 36C40 33.7909 41.7909 32 44 32H63C81.2 32 94 44.8 94 64C94 83.2 81.2 96 63 96H44C41.7909 96 40 94.2091 40 92V36Z" stroke="url(#prism)" stroke-width="9" stroke-linejoin="round"/>
+  <path d="M35 79L83 45" stroke="#ECFFF9" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="56" cy="49" r="5.5" fill="#7DF5D4"/>
+</svg>

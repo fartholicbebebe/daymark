@@ -1,0 +1,17 @@
+{
+  "name": "Daymark — Календарь из скриншотов и чатов",
+  "short_name": "Daymark",
+  "description": "Скриншоты чатов, расписания и заметки автоматически превращаются в чистый календарь.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    {
+      "src": "/daymark-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

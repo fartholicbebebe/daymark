@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: daymark
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm run server
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: EMBED_BOT
+        value: "true"
+      - key: DAYMARK_DAILY_AI_LIMIT
+        value: "25"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
