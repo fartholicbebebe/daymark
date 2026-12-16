@@ -10,6 +10,7 @@ import {
   Mic,
   NotebookPen,
   Plus,
+  Sparkles,
   SunMedium,
   Timer,
   Trash2,
@@ -42,6 +43,7 @@ interface OverviewHubProps {
   onToggleComplete: (id: string) => void;
   onStartFocus: (ev: CalendarEvent) => void;
   onAutoDecompose: (ev: CalendarEvent) => void;
+  onAntiCrunch: (ev: CalendarEvent) => void;
   onOpenCapture: () => void;
   onOpenVoice: () => void;
   onOpenAssistant: () => void;
@@ -81,6 +83,7 @@ export const OverviewHub: React.FC<OverviewHubProps> = ({
   onToggleComplete,
   onStartFocus,
   onAutoDecompose,
+  onAntiCrunch,
   onOpenCapture,
   onOpenVoice,
   onOpenAssistant,
@@ -239,9 +242,17 @@ export const OverviewHub: React.FC<OverviewHubProps> = ({
                   <span className="tabular" style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
                     {formatRuDateFull(nextDeadline.date)} · {nextDeadline.time}
                   </span>
-                  <div style={{ display: 'flex', gap: 8 }}>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     <button type="button" className="pill-btn primary" onClick={() => onStartFocus(nextDeadline)}>
                       <Timer size={13} /> Фокус · 25м
+                    </button>
+                    <button
+                      type="button"
+                      className="pill-btn"
+                      title="Разложить подготовку по свободным дням до дедлайна"
+                      onClick={() => onAntiCrunch(nextDeadline)}
+                    >
+                      <Sparkles size={13} /> Анти-аврал
                     </button>
                     <button type="button" className="pill-btn" onClick={() => onSelectEvent(nextDeadline.id)}>
                       Открыть <ArrowRight size={13} />

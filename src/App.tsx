@@ -59,7 +59,9 @@ import { CaptureModal } from './components/CaptureModal';
 import { TimetableModal } from './components/TimetableModal';
 import { ShareModal } from './components/ShareModal';
 import { SettingsModal } from './components/SettingsModal';
+import { ExtensionModal } from './components/ExtensionModal';
 import { CommandPalette } from './components/CommandPalette';
+import { buildAntiCrunchPlan } from './utils/antiCrunch';
 import { buildIcsCalendar } from '../shared/ics.mjs';
 import { generateSubtasks } from '../shared/parser.mjs';
 
@@ -111,6 +113,11 @@ interface ToastState {
 interface IncomingShare {
   groupName: string;
   events: CalendarEvent[];
+}
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
 export function App() {
@@ -186,9 +193,11 @@ export function App() {
   const [timetableOpen, setTimetableOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [extensionOpen, setExtensionOpen] = useState(false);
   const [spotlightOpen, setSpotlightOpen] = useState(false);
   const [briefOpen, setBriefOpen] = useState(false);
   const [globalDragOver, setGlobalDragOver] = useState(false);
+  const [pwaPrompt, setPwaPrompt] = useState<BeforeInstallPromptEvent | null>(null);
 
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -375,6 +384,33 @@ export function App() {
     }
   }, []);
 
+  // Capture PWA native install prompt (beforeinstallprompt)
+  useEffect(() => {
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setPwaPrompt(e as BeforeInstallPromptEvent);
+    };
+    const onInstalled = () => {
+      setPwaPrompt(null);
+      showToast('Daymark установлен как приложение');
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, [showToast]);
+
+  const handleInstallPwa = useCallback(async () => {
+    if (!pwaPrompt) return;
+    await pwaPrompt.prompt();
+    const res = await pwaPrompt.userChoice;
+    if (res.outcome === 'accepted') {
+      setPwaPrompt(null);
+    }
+  }, [pwaPrompt]);
+
   // Open Capture helper
   const openCapture = useCallback(
     (opts?: {
@@ -394,6 +430,17 @@ export function App() {
     },
     []
   );
+
+  // Detect Bookmarklet / external clip URL (?clip=...)
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const clip = params.get('clip')?.trim();
+    if (!clip) return;
+    openCapture({ tab: 'text', text: clip });
+    params.delete('clip');
+    const qs = params.toString();
+    window.history.replaceState(null, '', `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`);
+  }, [openCapture]);
 
   // Global keyboard shortcuts & Ctrl+V screenshot paste
   useEffect(() => {
@@ -438,7 +485,7 @@ export function App() {
         return;
       }
 
-      if (inInput || captureOpen || settingsOpen || timetableOpen || shareOpen || spotlightOpen) return;
+      if (inInput || captureOpen || settingsOpen || timetableOpen || shareOpen || spotlightOpen || extensionOpen) return;
 
       if (surface === 'workspace') {
         if (e.key.toLowerCase() === 'n') {
@@ -494,7 +541,7 @@ export function App() {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('paste', handlePaste);
     };
-  }, [surface, captureOpen, settingsOpen, timetableOpen, shareOpen, spotlightOpen, openCapture, handleUndo]);
+  }, [surface, captureOpen, settingsOpen, timetableOpen, shareOpen, spotlightOpen, extensionOpen, openCapture, handleUndo]);
 
   // Commit parsed candidates (handles both new creation and conflict/reschedule updates!)
   const handleCommitCandidates = useCallback(
@@ -638,6 +685,27 @@ export function App() {
     [events, selectedEventId, showToast]
   );
 
+  const handleClearCompleted = useCallback(() => {
+    const completed = events.filter((e) => e.completed);
+    if (completed.length === 0) return;
+    const snapshot = events;
+    setEvents((prev) => prev.filter((e) => !e.completed));
+    if (selectedEventId && completed.some((c) => c.id === selectedEventId)) {
+      setSelectedEventId(null);
+    }
+    showToast(`Очищено выполненных задач: ${completed.length}`, snapshot);
+  }, [events, selectedEventId, showToast]);
+
+  const handleAntiCrunchSchedule = useCallback(
+    (ev: CalendarEvent) => {
+      const { candidates, summary } = buildAntiCrunchPlan(ev, timetable, events);
+      if (candidates.length === 0) return;
+      handleCommitCandidates(candidates);
+      showToast(`Анти-аврал: ${summary}`, events);
+    },
+    [timetable, events, handleCommitCandidates, showToast]
+  );
+
   const handleDownloadAllIcs = useCallback(() => {
     const ics = buildIcsCalendar(events, 'Daymark — Дедлайны и расписание');
     const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
@@ -749,8 +817,25 @@ export function App() {
             if (action === 'settings') setSettingsOpen(true);
             if (action === 'share') setShareOpen(true);
           }}
+          onOpenExtension={() => setExtensionOpen(true)}
+          canInstallPwa={Boolean(pwaPrompt)}
+          onInstallPwa={handleInstallPwa}
           onImportDemoPreset={(preset) => openCapture({ tab: 'image', preset })}
         />
+
+        <ExtensionModal
+          isOpen={extensionOpen}
+          workspaceId={workspaceId}
+          events={events}
+          onClose={() => setExtensionOpen(false)}
+          onShowToast={(msg) => showToast(msg)}
+        />
+
+        {toast && (
+          <div className="toast-pill" role="status">
+            <span>{toast.message}</span>
+          </div>
+        )}
       </>
     );
   }
@@ -979,6 +1064,7 @@ export function App() {
           onOpenCapture={() => openCapture({ tab: 'image' })}
           onDropImageFile={handleDropImageFile}
           onOpenTimetable={() => setTimetableOpen(true)}
+          onOpenExtension={() => setExtensionOpen(true)}
           onDownloadIcs={handleDownloadAllIcs}
           onOpenShare={() => setShareOpen(true)}
         />
@@ -1061,6 +1147,7 @@ export function App() {
                 setSelectedEventId(ev.id);
                 showToast(`Создано ${steps.length} этапов подготовки`);
               }}
+              onAntiCrunch={handleAntiCrunchSchedule}
               onOpenCapture={() => openCapture({ tab: 'image' })}
               onOpenVoice={() => setVoiceTrigger((v) => v + 1)}
               onOpenAssistant={() => setAssistantOpen(true)}
@@ -1082,6 +1169,7 @@ export function App() {
                 showToast(`Фокус-сессия запущена: ${ev.title}`);
               }}
               onQuickAdd={() => openCapture({ tab: 'manual', date: todayIso() })}
+              onClearCompleted={handleClearCompleted}
             />
           ) : (
             <CalendarViews
@@ -1104,6 +1192,7 @@ export function App() {
                   )
                 );
               }}
+              onClearCompleted={handleClearCompleted}
             />
           )}
         </main>
@@ -1117,6 +1206,7 @@ export function App() {
             setFocusEventId(ev.id);
             showToast(`Фокус-сессия запущена: ${ev.title}`);
           }}
+          onAntiCrunch={handleAntiCrunchSchedule}
           onDuplicate={handleDuplicateEvent}
           onDelete={handleDeleteEvent}
         />
@@ -1216,6 +1306,7 @@ export function App() {
         events={events}
         subjects={subjects}
         timetable={timetable}
+        habits={habits}
         settings={settings}
         onClose={() => setShareOpen(false)}
         onDownloadAllIcs={handleDownloadAllIcs}
@@ -1224,10 +1315,14 @@ export function App() {
 
       <SettingsModal
         isOpen={settingsOpen}
+        workspaceId={workspaceId}
         themeMode={themeMode}
         accent={accent}
         settings={settings}
         serverInfo={serverInfo}
+        canInstallPwa={Boolean(pwaPrompt)}
+        onInstallPwa={handleInstallPwa}
+        onOpenExtension={() => setExtensionOpen(true)}
         onClose={() => setSettingsOpen(false)}
         onThemeChange={setThemeMode}
         onAccentChange={setAccent}
@@ -1245,6 +1340,14 @@ export function App() {
         onShowToast={(msg) => showToast(msg)}
       />
 
+      <ExtensionModal
+        isOpen={extensionOpen}
+        workspaceId={workspaceId}
+        events={events}
+        onClose={() => setExtensionOpen(false)}
+        onShowToast={(msg) => showToast(msg)}
+      />
+
       <CommandPalette
         isOpen={spotlightOpen}
         events={events}
@@ -1256,6 +1359,7 @@ export function App() {
         }}
         onOpenCapture={() => openCapture({ tab: 'image' })}
         onOpenTimetable={() => setTimetableOpen(true)}
+        onOpenExtension={() => setExtensionOpen(true)}
         onOpenShare={() => setShareOpen(true)}
         onOpenSettings={() => setSettingsOpen(true)}
         onChangeView={setView}

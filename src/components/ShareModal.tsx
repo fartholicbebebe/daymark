@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Calendar, Check, Copy, Download, Link2, MessageSquareText, Printer, Users, X } from 'lucide-react';
-import { AiSettings, CalendarEvent, Subject, TimetableSlot } from '../types';
+import { Calendar, Check, Copy, Download, Image as ImageIcon, Link2, MessageSquareText, Printer, Users, X } from 'lucide-react';
+import { AiSettings, CalendarEvent, Habit, Subject, TimetableSlot } from '../types';
 import { formatRuDateFull } from '../utils/dates';
 import { encodeSharePayload } from '../utils/shareCodec';
+import { generateWeekStoryCardPng } from '../utils/storyCard';
 
 interface ShareModalProps {
   isOpen: boolean;
@@ -10,6 +11,7 @@ interface ShareModalProps {
   events: CalendarEvent[];
   subjects: Subject[];
   timetable: TimetableSlot[];
+  habits: Habit[];
   settings: AiSettings;
   onClose: () => void;
   onDownloadAllIcs: () => void;
@@ -22,6 +24,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
   events,
   subjects,
   timetable,
+  habits,
   settings,
   onClose,
   onDownloadAllIcs,
@@ -32,8 +35,30 @@ export const ShareModal: React.FC<ShareModalProps> = ({
   const [serverFeedUrl, setServerFeedUrl] = useState('');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
+  const [renderingPoster, setRenderingPoster] = useState(false);
 
   if (!isOpen) return null;
+
+  const handleDownloadStoryCard = async () => {
+    setRenderingPoster(true);
+    try {
+      const dataUrl = await generateWeekStoryCardPng({
+        events,
+        subjects,
+        habits,
+        groupName,
+      });
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = `daymark-week-${new Date().toISOString().slice(0, 10)}.png`;
+      a.click();
+      onShowToast('Карточка недели (PNG 1080×1350) сохранена');
+    } catch {
+      onShowToast('Не удалось сформировать карточку недели');
+    } finally {
+      setRenderingPoster(false);
+    }
+  };
 
   const liveIcsUrl = `${settings.serverUrl.replace(/\/$/, '')}/api/calendar.ics?ws=${encodeURIComponent(workspaceId)}`;
 
@@ -155,6 +180,14 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                 }}
               >
                 <Printer size={14} /> Печать / PDF
+              </button>
+              <button
+                type="button"
+                className="pill-btn"
+                disabled={renderingPoster}
+                onClick={handleDownloadStoryCard}
+              >
+                <ImageIcon size={14} /> {renderingPoster ? 'Рендер…' : 'Карточка недели (PNG)'}
               </button>
             </div>
           </div>

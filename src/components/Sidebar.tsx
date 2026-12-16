@@ -3,6 +3,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Chrome,
   Clock,
   Download,
   Flame,
@@ -33,6 +34,7 @@ interface SidebarProps {
   onOpenCapture: () => void;
   onDropImageFile: (file: File) => void;
   onOpenTimetable: () => void;
+  onOpenExtension: () => void;
   onDownloadIcs: () => void;
   onOpenShare: () => void;
 }
@@ -53,6 +55,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenCapture,
   onDropImageFile,
   onOpenTimetable,
+  onOpenExtension,
   onDownloadIcs,
   onOpenShare,
 }) => {
@@ -344,6 +347,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <span>Базовое расписание</span>
           </span>
           <span className="sidebar-count">{timetable.length}</span>
+        </button>
+
+        <button type="button" className="sidebar-row" onClick={onOpenExtension}>
+          <span className="sidebar-row-left">
+            <Chrome size={15} style={{ color: 'var(--aurora-1)' }} />
+            <span>Расширение браузера</span>
+          </span>
+          <span className="sidebar-count">.zip</span>
         </button>
 
         <div className="sidebar-footer-row">

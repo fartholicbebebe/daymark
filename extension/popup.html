@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru" data-theme="light">
+<html lang="ru" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <title>Daymark</title>
@@ -8,43 +8,73 @@
   <body>
     <header class="top-bar">
       <div class="brand">
-        <img src="icon48.png" alt="" width="24" height="24" class="brand-img" />
-        <span>Daymark</span>
+        <span class="brand-frame">
+          <img src="icon48.png" alt="" width="24" height="24" />
+        </span>
+        <span class="brand-name">Daymark</span>
       </div>
+
       <div class="theme-seg" role="radiogroup" aria-label="Тема">
-        <button type="button" data-theme-btn="light" class="active">Свет</button>
+        <button type="button" data-theme-btn="dark" class="active">Тёмн</button>
+        <button type="button" data-theme-btn="light">Свет</button>
         <button type="button" data-theme-btn="paper">Бумага</button>
-        <button type="button" data-theme-btn="dark">Тёмн</button>
       </div>
     </header>
 
+    <div class="tab-bar" role="tablist">
+      <button type="button" class="tab-btn active" data-tab="capture">Захват</button>
+      <button type="button" class="tab-btn" data-tab="deadlines">Дедлайны <span id="tab-count" class="count-pill">0</span></button>
+      <button type="button" class="tab-btn" data-tab="sync">Связь</button>
+    </div>
+
     <main class="content">
-      <div class="actions-row">
-        <button type="button" id="btn-capture-tab" class="btn primary">Снять скриншот вкладки</button>
-        <button type="button" id="btn-open-app" class="btn">Открыть календарь</button>
-      </div>
+      <!-- TAB 1: CAPTURE -->
+      <section id="panel-capture" class="panel active">
+        <div class="actions-row">
+          <button type="button" id="btn-capture-tab" class="btn primary">Снять скриншот вкладки</button>
+          <button type="button" id="btn-open-app" class="btn">Открыть OS</button>
+        </div>
 
-      <div id="shot-preview-wrap" class="shot-wrap hidden">
-        <img id="shot-preview" alt="Скриншот вкладки" />
-        <button type="button" id="btn-clear-shot" class="clear-btn">Убрать</button>
-      </div>
+        <div id="shot-preview-wrap" class="shot-wrap hidden">
+          <img id="shot-preview" alt="Скриншот вкладки" />
+          <div class="shot-beam hidden" id="shot-beam"></div>
+          <button type="button" id="btn-clear-shot" class="clear-btn">Убрать</button>
+        </div>
 
-      <label class="label" for="quick-text">Текст сообщения или подпись к скриншоту</label>
-      <textarea
-        id="quick-text"
-        rows="3"
-        placeholder="Например: сдать лабу №4 по физике к следующей паре или в пятницу до 18:00"
-      ></textarea>
+        <label class="label" for="quick-text">Текст чата, дата или заметка к скриншоту</label>
+        <textarea
+          id="quick-text"
+          rows="3"
+          placeholder="Например: сдать лабу №4 по физике к следующей паре или в пятницу до 18:00…"
+        ></textarea>
 
-      <div class="footer-row">
-        <span id="status-line" class="status">Проверка сервера…</span>
-        <button type="button" id="btn-send" class="btn primary">В календарь</button>
-      </div>
+        <div class="footer-row">
+          <span id="status-line" class="status">Подключение к Daymark…</span>
+          <button type="button" id="btn-send" class="btn primary">В календарь</button>
+        </div>
+      </section>
 
-      <section class="upcoming-sec">
-        <div class="label">Ближайшие дедлайны</div>
+      <!-- TAB 2: UPCOMING DEADLINES -->
+      <section id="panel-deadlines" class="panel">
+        <div id="next-spotlight" class="spotlight-card hidden">
+          <div class="spotlight-kicker">Ближайшая сдача</div>
+          <div id="next-title" class="spotlight-title"></div>
+          <div id="next-meta" class="spotlight-meta"></div>
+        </div>
         <div id="upcoming-list" class="upcoming-list">
-          <div class="empty">Подключите локальный сервер Daymark (npm run server)</div>
+          <div class="empty">Загрузка дедлайнов…</div>
+        </div>
+      </section>
+
+      <!-- TAB 3: PERSONAL WORKSPACE SYNC -->
+      <section id="panel-sync" class="panel">
+        <label class="label" for="ws-id-input">Личный Workspace ID (из настроек Daymark / Telegram)</label>
+        <input id="ws-id-input" class="input" placeholder="Например: tg_123456789 или default" />
+        <label class="label" for="server-url-input">Сервер Daymark</label>
+        <input id="server-url-input" class="input" placeholder="https://daymark-cbnn.onrender.com" />
+        <div class="footer-row" style="margin-top: 4px;">
+          <span id="sync-note" class="status">Общий AI + личная база</span>
+          <button type="button" id="btn-save-sync" class="btn primary">Сохранить</button>
         </div>
       </section>
     </main>

@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   Calendar,
+  Chrome,
   Clock,
   Download,
   ImagePlus,
@@ -20,6 +21,7 @@ interface CommandPaletteProps {
   onSelectEvent: (id: string) => void;
   onOpenCapture: () => void;
   onOpenTimetable: () => void;
+  onOpenExtension: () => void;
   onOpenShare: () => void;
   onOpenSettings: () => void;
   onChangeView: (v: WorkspaceView) => void;
@@ -34,6 +36,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   onSelectEvent,
   onOpenCapture,
   onOpenTimetable,
+  onOpenExtension,
   onOpenShare,
   onOpenSettings,
   onChangeView,
@@ -52,14 +55,15 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       { id: 'act-agenda', label: 'Вид: Список дедлайнов', icon: Calendar, kbd: '5', run: () => onChangeView('agenda') },
       { id: 'act-workload', label: 'Вид: Нагрузка и баллы БРС', icon: Calendar, kbd: '6', run: () => onChangeView('workload') },
       { id: 'act-tt', label: 'Редактировать базовое расписание', icon: Clock, kbd: '', run: onOpenTimetable },
+      { id: 'act-ext', label: 'Установить расширение для браузера (.zip)', icon: Chrome, kbd: '', run: onOpenExtension },
       { id: 'act-ics', label: 'Скачать календарь (.ics)', icon: Download, kbd: '', run: onDownloadIcs },
-      { id: 'act-share', label: 'Поделиться календарём группы', icon: Share2, kbd: '', run: onOpenShare },
+      { id: 'act-share', label: 'Поделиться и скачать карточку недели PNG', icon: Share2, kbd: '', run: onOpenShare },
       { id: 'act-light', label: 'Тема: Светлая (apple.com)', icon: Sun, kbd: '', run: () => onChangeTheme('light') },
       { id: 'act-paper', label: 'Тема: Тёплая бумага', icon: Sun, kbd: '', run: () => onChangeTheme('paper') },
       { id: 'act-dark', label: 'Тема: Тёмная (macOS Graphite)', icon: Moon, kbd: '', run: () => onChangeTheme('dark') },
       { id: 'act-settings', label: 'Открыть настройки, AI Vision и бота', icon: Settings, kbd: '', run: onOpenSettings },
     ],
-    [onOpenCapture, onChangeView, onOpenTimetable, onDownloadIcs, onOpenShare, onChangeTheme, onOpenSettings]
+    [onOpenCapture, onChangeView, onOpenTimetable, onOpenExtension, onDownloadIcs, onOpenShare, onChangeTheme, onOpenSettings]
   );
 
   if (!isOpen) return null;

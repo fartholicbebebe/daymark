@@ -20,10 +20,14 @@ import { ThemeSwitcher } from './ThemeSwitcher';
 
 interface SettingsModalProps {
   isOpen: boolean;
+  workspaceId: string;
   themeMode: ThemeMode;
   accent: AccentName;
   settings: AiSettings;
   serverInfo: ServerHealthInfo;
+  canInstallPwa?: boolean;
+  onInstallPwa?: () => void;
+  onOpenExtension: () => void;
   onClose: () => void;
   onThemeChange: (m: ThemeMode) => void;
   onAccentChange: (a: AccentName) => void;
@@ -46,10 +50,14 @@ const ACCENTS: Array<{ id: AccentName; name: string; swatch: string }> = [
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   isOpen,
+  workspaceId,
   themeMode,
   accent,
   settings,
   serverInfo,
+  canInstallPwa,
+  onInstallPwa,
+  onOpenExtension,
   onClose,
   onThemeChange,
   onAccentChange,
@@ -415,14 +423,61 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
 
               <div style={{ padding: 18, borderRadius: 18, background: 'var(--bg-subtle)', border: '1px solid var(--border)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600, fontSize: 14.5 }}>
-                  <Chrome size={16} /> Расширение для браузера
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 10 }}>
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600, fontSize: 14.5 }}>
+                      <Chrome size={16} /> Расширение Daymark для браузера
+                    </div>
+                    <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginTop: 2 }}>
+                      Obsidian Liquid Glass 1:1 · Chrome, Edge, Arc, Brave + Bookmarklet
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="pill-btn primary"
+                    onClick={() => {
+                      onClose();
+                      onOpenExtension();
+                    }}
+                  >
+                    <Download size={13} /> Установить (.zip)
+                  </button>
                 </div>
-                <p style={{ margin: '6px 0 0', fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+
+                <p style={{ margin: '0 0 12px', fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
                   Снимайте скриншот любой вкладки (Telegram Web, VK, LMS) или отправляйте выделенный текст
                   в Daymark одним кликом правой кнопки мыши.
                 </p>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <label className="field-label">Ваш Workspace ID (для синхронизации расширения)</label>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <input
+                      className="apple-input tabular"
+                      readOnly
+                      value={workspaceId}
+                      style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}
+                    />
+                    <button type="button" className="pill-btn" onClick={() => copyCmd('wsid', workspaceId)}>
+                      {copied === 'wsid' ? <Check size={14} /> : <Copy size={14} />} Копировать
+                    </button>
+                  </div>
+                </div>
               </div>
+
+              {canInstallPwa && onInstallPwa && (
+                <div style={{ padding: 16, borderRadius: 16, background: 'var(--bg-subtle)', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+                  <div>
+                    <div style={{ fontWeight: 600, fontSize: 14 }}>Установить Daymark как приложение (PWA)</div>
+                    <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginTop: 2 }}>
+                      Отдельное окно без вкладок браузера и быстрый запуск с рабочего стола
+                    </div>
+                  </div>
+                  <button type="button" className="pill-btn primary" onClick={onInstallPwa}>
+                    <Download size={13} /> Установить
+                  </button>
+                </div>
+              )}
 
               <details style={{ padding: '12px 16px', borderRadius: 14, background: 'var(--bg-canvas)', border: '1px solid var(--border)' }}>
                 <summary style={{ cursor: 'pointer', fontSize: 12.5, fontWeight: 600, color: 'var(--text-secondary)' }}>

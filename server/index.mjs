@@ -402,6 +402,7 @@ const MIME_TYPES = {
   '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
+  '.zip': 'application/zip',
 };
 
 const server = http.createServer(async (req, res) => {
@@ -818,7 +819,11 @@ ${ttSummary || 'Не задано'}
         filePath = path.join(DIST_DIR, 'index.html');
       }
       const ext = path.extname(filePath);
-      res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+      const headers = { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' };
+      if (ext === '.zip') {
+        headers['Content-Disposition'] = `attachment; filename="${path.basename(filePath)}"`;
+      }
+      res.writeHead(200, headers);
       return fs.createReadStream(filePath).pipe(res);
     }
 

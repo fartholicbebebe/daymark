@@ -3,7 +3,9 @@ import {
   ArrowRight,
   CalendarDays,
   CalendarSync,
+  Chrome,
   Clock,
+  Download,
   GitCompareArrows,
   PlayCircle,
   Plus,
@@ -26,6 +28,9 @@ interface ShowcasePageProps {
   subjects: Subject[];
   timetable: TimetableSlot[];
   onOpenWorkspace: (initialAction?: 'capture' | 'timetable' | 'settings' | 'share') => void;
+  onOpenExtension: () => void;
+  canInstallPwa?: boolean;
+  onInstallPwa?: () => void;
   onImportDemoPreset: (preset: DemoPreset) => void;
 }
 
@@ -38,6 +43,9 @@ export const ShowcasePage: React.FC<ShowcasePageProps> = ({
   subjects,
   timetable,
   onOpenWorkspace,
+  onOpenExtension,
+  canInstallPwa,
+  onInstallPwa,
   onImportDemoPreset,
 }) => {
   const presets = useMemo(() => getDemoPresets(), []);
@@ -598,63 +606,102 @@ export const ShowcasePage: React.FC<ShowcasePageProps> = ({
 
         <div className="ecosystem-grid">
           <article className="specular-tile eco-card" onMouseMove={handleTileMouseMove}>
-            <div className="eco-icon">
-              <CalendarDays size={20} />
+            <div className="eco-card-top">
+              <div className="eco-icon">
+                <CalendarDays size={20} />
+              </div>
+              <span className="meta-chip">Web · PWA</span>
             </div>
-            <h4>Веб-календарь и PWA</h4>
+            <h4>Веб-приложение и PWA</h4>
             <p>
-              4 вида (Месяц, Неделя, Список, Нагрузка), быстрый ввод естественным языком, таймер
-              фокуса и вставка скринов по Ctrl+V.
+              6 режимов (Хаб, Месяц, Неделя, Канбан, Список, Баллы), голосовой ввод, AI-ассистент,
+              режим «Анти-аврал» и вставка скринов по Ctrl+V.
             </p>
-            <button type="button" className="bento-action" onClick={() => onOpenWorkspace()}>
-              Перейти в календарь <ArrowRight size={14} />
-            </button>
+            <div className="eco-actions-row">
+              <button type="button" className="bento-action" onClick={() => onOpenWorkspace()}>
+                Перейти в Хаб <ArrowRight size={14} />
+              </button>
+              {canInstallPwa && onInstallPwa && (
+                <button type="button" className="pill-btn" style={{ height: 30, fontSize: 12 }} onClick={onInstallPwa}>
+                  <Download size={13} /> Установить PWA
+                </button>
+              )}
+            </div>
           </article>
 
           <article className="specular-tile eco-card" onMouseMove={handleTileMouseMove}>
-            <div className="eco-icon">
-              <CalendarSync size={20} />
+            <div className="eco-card-top">
+              <div className="eco-icon">
+                <Chrome size={20} />
+              </div>
+              <span className="meta-chip">Obsidian Glass 1:1</span>
             </div>
-            <h4>Apple и Google Calendar</h4>
+            <h4>Расширение для Chrome / Edge / Arc</h4>
             <p>
-              Подпишитесь на личную .ics-ленту один раз — все новые дедлайны и переносы сами
-              появятся на вашем телефоне с напоминаниями.
+              Точно такой же дизайн Liquid Glass в компактном окне: снимайте скрин вкладки Telegram Web,
+              VK или портала вуза и отправляйте выделенный текст правым кликом.
             </p>
-            <button type="button" className="bento-action" onClick={() => onOpenWorkspace('share')}>
-              Подключить календарь <ArrowRight size={14} />
-            </button>
+            <div className="eco-actions-row">
+              <button type="button" className="bento-action" onClick={onOpenExtension}>
+                Установить расширение <ArrowRight size={14} />
+              </button>
+            </div>
           </article>
 
           <article className="specular-tile eco-card" onMouseMove={handleTileMouseMove}>
-            <div className="eco-icon" style={{ padding: 0, overflow: 'hidden', borderColor: 'var(--border-strong)' }}>
-              <img
-                src="/daymark-icon.png"
-                alt="Telegram-бот Daymark"
-                width={42}
-                height={42}
-                style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover' }}
-              />
+            <div className="eco-card-top">
+              <div className="eco-icon" style={{ padding: 0, overflow: 'hidden', borderColor: 'var(--border-strong)' }}>
+                <img
+                  src="/daymark-icon.png"
+                  alt="Telegram-бот Daymark"
+                  width={42}
+                  height={42}
+                  style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover' }}
+                />
+              </div>
+              <span className="meta-chip">24/7 Cloud Webhook</span>
             </div>
             <h4>Telegram-бот Daymark</h4>
             <p>
               Пересылайте скрины и сообщения в личку или добавьте бота в чат группы — он извлечёт
               даты и обновит ваш личный календарь.
             </p>
-            {serverInfo.telegramBotUsername ? (
-              <a
-                href={`https://t.me/${serverInfo.telegramBotUsername}`}
-                target="_blank"
-                rel="noreferrer"
-                className="bento-action"
-                style={{ textDecoration: 'none' }}
-              >
-                Открыть бота в Telegram <ArrowRight size={14} />
-              </a>
-            ) : (
-              <button type="button" className="bento-action" onClick={() => onOpenWorkspace('settings')}>
-                Открыть Telegram-бота <ArrowRight size={14} />
+            <div className="eco-actions-row">
+              {serverInfo.telegramBotUsername ? (
+                <a
+                  href={`https://t.me/${serverInfo.telegramBotUsername}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="bento-action"
+                  style={{ textDecoration: 'none' }}
+                >
+                  Открыть бота в Telegram <ArrowRight size={14} />
+                </a>
+              ) : (
+                <button type="button" className="bento-action" onClick={() => onOpenWorkspace('settings')}>
+                  Открыть Telegram-бота <ArrowRight size={14} />
+                </button>
+              )}
+            </div>
+          </article>
+
+          <article className="specular-tile eco-card" onMouseMove={handleTileMouseMove}>
+            <div className="eco-card-top">
+              <div className="eco-icon">
+                <CalendarSync size={20} />
+              </div>
+              <span className="meta-chip">RFC 5545 · .ics</span>
+            </div>
+            <h4>Apple и Google Calendar</h4>
+            <p>
+              Подпишитесь на личную .ics-ленту один раз — все новые дедлайны, напоминания и переносы
+              сами появятся на вашем телефоне и часах.
+            </p>
+            <div className="eco-actions-row">
+              <button type="button" className="bento-action" onClick={() => onOpenWorkspace('share')}>
+                Подключить календарь <ArrowRight size={14} />
               </button>
-            )}
+            </div>
           </article>
         </div>
       </section>
@@ -666,7 +713,10 @@ export const ShowcasePage: React.FC<ShowcasePageProps> = ({
             <span>·</span>
             <span>Скриншоты и чаты в ясном календаре</span>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <button type="button" className="pill-btn" onClick={onOpenExtension}>
+              <Chrome size={13} /> Расширение
+            </button>
             <button type="button" className="pill-btn" onClick={() => onOpenWorkspace('timetable')}>
               <Clock size={13} /> Расписание
             </button>

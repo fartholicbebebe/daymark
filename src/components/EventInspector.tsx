@@ -9,6 +9,7 @@ import {
   ListChecks,
   Maximize2,
   Plus,
+  Sparkles,
   Timer,
   Trash2,
   X,
@@ -24,6 +25,7 @@ interface EventInspectorProps {
   onClose: () => void;
   onUpdate: (id: string, patch: Partial<CalendarEvent>) => void;
   onStartFocus: (event: CalendarEvent) => void;
+  onAntiCrunch?: (event: CalendarEvent) => void;
   onDuplicate: (event: CalendarEvent) => void;
   onDelete: (id: string) => void;
 }
@@ -36,6 +38,7 @@ export const EventInspector: React.FC<EventInspectorProps> = ({
   onClose,
   onUpdate,
   onStartFocus,
+  onAntiCrunch,
   onDuplicate,
   onDelete,
 }) => {
@@ -101,6 +104,16 @@ export const EventInspector: React.FC<EventInspectorProps> = ({
                 onClick={() => onStartFocus(event)}
               >
                 <Timer size={13} /> Фокус · 25м
+              </button>
+            )}
+            {!event.completed && onAntiCrunch && (
+              <button
+                type="button"
+                className="pill-btn"
+                title="Автоматически разложить подготовку по самым свободным дням перед дедлайном"
+                onClick={() => onAntiCrunch(event)}
+              >
+                <Sparkles size={13} /> Анти-аврал
               </button>
             )}
           </div>

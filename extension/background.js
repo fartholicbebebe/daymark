@@ -14,11 +14,16 @@ chrome.runtime.onInstalled.addListener(() => {
 });
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
-  const { serverUrl = DEFAULT_SERVER } = await chrome.storage.local.get(['serverUrl']);
+  const { serverUrl = DEFAULT_SERVER, workspaceId = 'default' } = await chrome.storage.local.get([
+    'serverUrl',
+    'workspaceId',
+  ]);
+  const cleanServer = String(serverUrl || DEFAULT_SERVER).replace(/\/$/, '');
+  const wsParam = encodeURIComponent(workspaceId || 'default');
 
   if (info.menuItemId === 'daymark-selection' && info.selectionText) {
     try {
-      const parseRes = await fetch(`${serverUrl}/api/parse`, {
+      const parseRes = await fetch(`${cleanServer}/api/parse?ws=${wsParam}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -43,13 +48,13 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
           subtasks: c.subtasks,
         }));
         if (events.length > 0) {
-          await fetch(`${serverUrl}/api/events`, {
+          await fetch(`${cleanServer}/api/events?ws=${wsParam}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ events }),
           });
           chrome.action.setBadgeText({ text: `+${events.length}` });
-          chrome.action.setBadgeBackgroundColor({ color: '#0071E3' });
+          chrome.action.setBadgeBackgroundColor({ color: '#0A84FF' });
           setTimeout(() => chrome.action.setBadgeText({ text: '' }), 3500);
         }
       }

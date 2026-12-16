@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import { ArrowRight, Check, Plus, Timer } from 'lucide-react';
-import { CalendarEvent, EventStatus, Subject } from '../types';
+import React, { useMemo, useState } from 'react';
+import { ArrowRight, Check, Plus, Search, Timer, Trash2, X } from 'lucide-react';
+import { CalendarEvent, EventStatus, EventType, Subject } from '../types';
 import { formatRelativeCountdown, formatRuDateShort } from '../utils/dates';
 
 interface KanbanViewProps {
@@ -11,6 +11,7 @@ interface KanbanViewProps {
   onChangeStatus: (id: string, status: EventStatus) => void;
   onStartFocus: (ev: CalendarEvent) => void;
   onQuickAdd: () => void;
+  onClearCompleted?: () => void;
 }
 
 const COLUMNS: Array<{ id: EventStatus; title: string; dot: string }> = [
@@ -35,9 +36,35 @@ export const KanbanView: React.FC<KanbanViewProps> = ({
   onChangeStatus,
   onStartFocus,
   onQuickAdd,
+  onClearCompleted,
 }) => {
   const [dragId, setDragId] = useState<string | null>(null);
   const [dragOverCol, setDragOverCol] = useState<EventStatus | null>(null);
+  const [query, setQuery] = useState('');
+  const [typeFilter, setTypeFilter] = useState<'all' | EventType>('all');
+
+  const filteredEvents = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return events.filter((ev) => {
+      if (typeFilter !== 'all' && ev.type !== typeFilter) return false;
+      if (q) {
+        const hay = `${ev.title} ${ev.subject} ${ev.notes}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [events, query, typeFilter]);
+
+  const completedCount = events.filter((e) => e.completed).length;
+
+  const TYPE_PILLS: Array<{ id: 'all' | EventType; label: string }> = [
+    { id: 'all', label: 'Все' },
+    { id: 'exam', label: 'Экзамены' },
+    { id: 'lab', label: 'Лабы' },
+    { id: 'homework', label: 'ДЗ' },
+    { id: 'project', label: 'Проекты' },
+    { id: 'meeting', label: 'Встречи' },
+  ];
 
   const getColor = (name: string) =>
     subjects.find((s) => s.name.toLowerCase() === name.toLowerCase())?.color || 'var(--accent)';
@@ -49,9 +76,56 @@ export const KanbanView: React.FC<KanbanViewProps> = ({
 
   return (
     <div className="kanban-view">
+      <div className="view-filter-bar" style={{ marginBottom: 14 }}>
+        <div className="view-search-wrap">
+          <Search size={14} style={{ color: 'var(--text-tertiary)', flexShrink: 0 }} />
+          <input
+            className="view-search-input"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Поиск по карточкам доски…"
+          />
+          {query && (
+            <button
+              type="button"
+              className="icon-btn"
+              style={{ width: 22, height: 22 }}
+              onClick={() => setQuery('')}
+              aria-label="Очистить поиск"
+            >
+              <X size={12} />
+            </button>
+          )}
+        </div>
+
+        <div className="view-filter-pills">
+          {TYPE_PILLS.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              className={`pill-btn ${typeFilter === p.id ? 'primary' : ''}`}
+              style={{ height: 28, fontSize: 12, padding: '0 11px' }}
+              onClick={() => setTypeFilter(p.id)}
+            >
+              {p.label}
+            </button>
+          ))}
+          {completedCount > 0 && onClearCompleted && (
+            <button
+              type="button"
+              className="pill-btn danger"
+              style={{ height: 28, fontSize: 12, padding: '0 11px' }}
+              onClick={onClearCompleted}
+            >
+              <Trash2 size={12} /> Очистить ({completedCount})
+            </button>
+          )}
+        </div>
+      </div>
+
       <div className="kanban-board">
         {COLUMNS.map((col) => {
-          const items = events
+          const items = filteredEvents
             .filter((ev) => resolveStatus(ev) === col.id)
             .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
 

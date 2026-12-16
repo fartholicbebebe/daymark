@@ -6,8 +6,11 @@ import {
   GitCompareArrows,
   Image as ImageIcon,
   Plus,
+  Search,
+  Trash2,
+  X,
 } from 'lucide-react';
-import { CalendarEvent, Subject, TimetableSlot, WorkspaceView } from '../types';
+import { CalendarEvent, EventType, Subject, TimetableSlot, WorkspaceView } from '../types';
 import {
   WEEKDAYS_SHORT,
   diffDays,
@@ -32,6 +35,7 @@ interface CalendarViewsProps {
   onMoveEventDate: (id: string, newDate: string) => void;
   onQuickAddOnDate: (isoDate: string) => void;
   onUpdateSubjectScore?: (subjectId: string, delta: number) => void;
+  onClearCompleted?: () => void;
 }
 
 const HOURS = Array.from({ length: 16 }, (_, i) => i + 8); // 08:00 - 23:00
@@ -54,9 +58,12 @@ export const CalendarViews: React.FC<CalendarViewsProps> = ({
   onMoveEventDate,
   onQuickAddOnDate,
   onUpdateSubjectScore,
+  onClearCompleted,
 }) => {
   const [dragEventId, setDragEventId] = useState<string | null>(null);
   const [dragOverDate, setDragOverDate] = useState<string | null>(null);
+  const [agendaQuery, setAgendaQuery] = useState('');
+  const [agendaType, setAgendaType] = useState<'all' | EventType>('all');
 
   const today = todayIso();
 
@@ -319,9 +326,21 @@ export const CalendarViews: React.FC<CalendarViewsProps> = ({
 
   // 3. AGENDA / URGENCY LIST VIEW
   if (view === 'agenda') {
-    const sorted = [...events].sort((a, b) =>
+    const q = agendaQuery.trim().toLowerCase();
+    const filtered = events.filter((ev) => {
+      if (agendaType !== 'all' && ev.type !== agendaType) return false;
+      if (q) {
+        const hay = `${ev.title} ${ev.subject} ${ev.notes}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const sorted = [...filtered].sort((a, b) =>
       `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`)
     );
+
+    const completedCount = events.filter((e) => e.completed).length;
 
     const groups: Array<{ id: string; title: string; tone?: 'overdue'; items: CalendarEvent[] }> = [
       { id: 'overdue', title: 'Просрочено', tone: 'overdue', items: [] },
@@ -345,9 +364,67 @@ export const CalendarViews: React.FC<CalendarViewsProps> = ({
 
     const nonEmpty = groups.filter((g) => g.items.length > 0);
 
+    const TYPE_PILLS: Array<{ id: 'all' | EventType; label: string }> = [
+      { id: 'all', label: 'Все' },
+      { id: 'exam', label: 'Экзамены' },
+      { id: 'lab', label: 'Лабы' },
+      { id: 'homework', label: 'ДЗ' },
+      { id: 'project', label: 'Проекты' },
+      { id: 'meeting', label: 'Встречи' },
+    ];
+
     return (
       <div className="agenda-view">
         <div className="agenda-inner">
+          {/* Quick Inline Search + Task-Type Filter Bar */}
+          <div className="view-filter-bar">
+            <div className="view-search-wrap">
+              <Search size={14} style={{ color: 'var(--text-tertiary)', flexShrink: 0 }} />
+              <input
+                className="view-search-input"
+                value={agendaQuery}
+                onChange={(e) => setAgendaQuery(e.target.value)}
+                placeholder="Фильтр по названию, предмету или заметке…"
+              />
+              {agendaQuery && (
+                <button
+                  type="button"
+                  className="icon-btn"
+                  style={{ width: 22, height: 22 }}
+                  onClick={() => setAgendaQuery('')}
+                  aria-label="Очистить поиск"
+                >
+                  <X size={12} />
+                </button>
+              )}
+            </div>
+
+            <div className="view-filter-pills">
+              {TYPE_PILLS.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  className={`pill-btn ${agendaType === p.id ? 'primary' : ''}`}
+                  style={{ height: 28, fontSize: 12, padding: '0 11px' }}
+                  onClick={() => setAgendaType(p.id)}
+                >
+                  {p.label}
+                </button>
+              ))}
+              {completedCount > 0 && onClearCompleted && (
+                <button
+                  type="button"
+                  className="pill-btn danger"
+                  style={{ height: 28, fontSize: 12, padding: '0 11px' }}
+                  onClick={onClearCompleted}
+                  title="Удалить все выполненные задачи (можно отменить)"
+                >
+                  <Trash2 size={12} /> Очистить ({completedCount})
+                </button>
+              )}
+            </div>
+          </div>
+
           {nonEmpty.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '72px 20px', color: 'var(--text-secondary)' }}>
               <CalendarPlus size={34} style={{ opacity: 0.45, marginBottom: 12 }} />
