@@ -82,7 +82,12 @@ export const CaptureModal: React.FC<CaptureModalProps> = ({
 
   // Review state
   const [candidates, setCandidates] = useState<ParsedCandidate[]>([]);
-  const [parseEngine, setParseEngine] = useState<'gemini' | 'openrouter' | 'openai' | 'local'>('local');
+  const [parseEngine, setParseEngine] = useState<string>('local');
+  const [parseEngineLabel, setParseEngineLabel] = useState<string>('Локальный парсер');
+  const [scanProgress, setScanProgress] = useState<{ pct: number; text: string }>({
+    pct: 0,
+    text: 'Извлекаем даты, предметы и переносы…',
+  });
   const [quotaBadge, setQuotaBadge] = useState<string | null>(null);
   const [parseNotice, setParseNotice] = useState<string | null>(null);
   const [needsKeyHint, setNeedsKeyHint] = useState(false);
@@ -138,8 +143,9 @@ export const CaptureModal: React.FC<CaptureModalProps> = ({
     setStage('scanning');
     setParseNotice(null);
     setNeedsKeyHint(false);
+    setScanProgress({ pct: 18, text: 'Анализ скриншота и сверка с расписанием…' });
 
-    const minDelay = new Promise((r) => setTimeout(r, 680));
+    const minDelay = new Promise((r) => setTimeout(r, 560));
     const [result] = await Promise.all([
       runSmartParse({
         text: opts.text,
@@ -150,23 +156,21 @@ export const CaptureModal: React.FC<CaptureModalProps> = ({
         subjects,
         timetable,
         existingEvents,
+        onStatusProgress: (pct, statusText) => setScanProgress({ pct, text: statusText }),
       }),
       minDelay,
     ]);
 
     setParseEngine(result.engine);
+    setParseEngineLabel(result.engineLabel || result.engine);
     setQuotaBadge(
       result.sharedMode && result.quota
-        ? `Общий AI · осталось ${result.quota.remaining}/${result.quota.limit}`
+        ? `${result.engineLabel || 'Общий AI'} · ${result.quota.remaining}/${result.quota.limit}`
         : null
     );
-    setNeedsKeyHint(Boolean(result.needsApiKeyForImage));
-    if (result.aiError) {
-      setParseNotice(`Не удалось обратиться к облачному AI (${result.aiError}). Использован локальный разбор.`);
-    } else if (result.needsApiKeyForImage) {
-      setParseNotice(
-        'Скриншот прикреплён! Для автоматического чтения текста с картинки подключите Gemini или OpenAI API ключ в настройках — либо отредактируйте карточку вручную справа.'
-      );
+    setNeedsKeyHint(false);
+    if (result.aiError && result.engine === 'local') {
+      setParseNotice(`Облачный AI недоступен (${result.aiError}). Использован локальный разбор.`);
     }
 
     const hydrated = result.candidates.map((c) => ({
@@ -392,11 +396,13 @@ export const CaptureModal: React.FC<CaptureModalProps> = ({
                 <p style={{ margin: '6px 0 0', fontSize: 13.5, color: 'var(--text-secondary)' }}>
                   PNG, JPG, WebP (автосжатие) или текстовый экспорт · Движок:{' '}
                   <strong>
-                    {settings.apiKey && settings.provider !== 'local' && settings.provider !== 'auto'
+                    {settings.provider === 'ocr'
+                      ? 'Браузерный OCR (100% без лимитов)'
+                      : settings.apiKey && settings.provider !== 'local' && settings.provider !== 'auto'
                       ? `${settings.provider.toUpperCase()} Vision (ваш ключ)`
                       : serverInfo.sharedAi?.configured
-                      ? `${serverInfo.sharedAi.label}${serverInfo.quota ? ` (${serverInfo.quota.remaining}/${serverInfo.quota.limit})` : ''}`
-                      : 'Локальный анализатор'}
+                      ? `${serverInfo.sharedAi.label} + авто-OCR без лимитов`
+                      : 'Браузерный OCR (без лимитов) + локальный парсер'}
                   </strong>
                 </p>
               </div>
@@ -603,9 +609,14 @@ export const CaptureModal: React.FC<CaptureModalProps> = ({
                   </span>
                 </div>
               )}
-              <div style={{ fontSize: 16, fontWeight: 600 }}>Извлекаем даты, предметы и переносы</div>
-              <p style={{ margin: '6px 0 0', fontSize: 13.5, color: 'var(--text-secondary)' }}>
-                Сопоставляем относительные формулировки с вашим базовым расписанием и активными дедлайнами
+              <div style={{ fontSize: 16, fontWeight: 600 }}>{scanProgress.text}</div>
+              {scanProgress.pct > 0 && (
+                <div className="week-bar-track" style={{ maxWidth: 320, margin: '12px auto 0', height: 6 }}>
+                  <div className="week-bar-fill" style={{ width: `${scanProgress.pct}%` }} />
+                </div>
+              )}
+              <p style={{ margin: '8px 0 0', fontSize: 13.5, color: 'var(--text-secondary)' }}>
+                Каскад Vision AI + безлимитный браузерный OCR · сверка с расписанием и переносами
               </p>
             </div>
           )}
@@ -654,15 +665,7 @@ export const CaptureModal: React.FC<CaptureModalProps> = ({
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                       <span className="field-label">Источник · {sourceLabel}</span>
                       <span className="meta-chip">
-                        {quotaBadge
-                          ? quotaBadge
-                          : parseEngine === 'gemini'
-                          ? 'Gemini Vision'
-                          : parseEngine === 'openrouter'
-                          ? 'OpenRouter Vision'
-                          : parseEngine === 'openai'
-                          ? 'OpenAI Vision'
-                          : 'Локальный движок'}
+                        {quotaBadge || parseEngineLabel || parseEngine}
                       </span>
                     </div>
 

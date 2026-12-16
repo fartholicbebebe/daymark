@@ -207,16 +207,18 @@ export const ShowcasePage: React.FC<ShowcasePageProps> = ({
         {/* Exact Asymmetric MacBook Pro Hero Row */}
         <div className="hero-split-bar">
           <div className="hero-copy-col">
-            <div className="hero-product-name">Daymark Pro</div>
+            <div className="hero-product-name">Daymark OS</div>
             <h1 className="hero-iridescent-title">Режим ясности.</h1>
-            <p className="hero-subline">Скриншоты и чаты. Теперь в идеальном ритме.</p>
+            <p className="hero-subline">
+              Скриншоты, голос, Канбан, AI-ассистент и фокус — в одном ритме.
+            </p>
           </div>
 
           <div className="hero-glass-capsule">
             <div className="capsule-meta">
-              <span>Веб · Chrome · Telegram-бот · .ics</span>
+              <span>Хаб · Календарь · Доска · AI-чат · Бот</span>
               <span className="capsule-meta-muted">
-                Локальный парсер + AI Vision. Бесплатно.
+                Каскад Vision AI + безлимитный OCR. Бесплатно.
               </span>
             </div>
             <button type="button" className="apple-cta-pill lg" onClick={() => onOpenWorkspace()}>

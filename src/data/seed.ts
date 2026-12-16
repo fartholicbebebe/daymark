@@ -1,4 +1,4 @@
-import { AiSettings, CalendarEvent, DemoPreset, Subject, TimetableSlot } from '../types';
+import { AiSettings, CalendarEvent, DemoPreset, Habit, Subject, TimetableSlot } from '../types';
 
 function isoOffset(daysFromToday: number): string {
   const d = new Date();
@@ -22,14 +22,37 @@ export const APPLE_SUBJECT_COLORS = [
 ];
 
 export const DEFAULT_SUBJECTS: Subject[] = [
-  { id: 'subj-math', name: 'Матанализ', color: '#0071E3', visible: true },
-  { id: 'subj-phys', name: 'Физика', color: '#FF3B30', visible: true },
-  { id: 'subj-algo', name: 'Алгоритмы', color: '#5856D6', visible: true },
-  { id: 'subj-eng', name: 'Английский', color: '#248A3D', visible: true },
-  { id: 'subj-work', name: 'Работа', color: '#C96A00', visible: true },
-  { id: 'subj-school', name: 'Семья и школа', color: '#008B8B', visible: true },
-  { id: 'subj-personal', name: 'Личное', color: '#6E6E73', visible: true },
+  { id: 'subj-math', name: 'Матанализ', color: '#0071E3', visible: true, currentScore: 38, targetScore: 60 },
+  { id: 'subj-phys', name: 'Физика', color: '#FF3B30', visible: true, currentScore: 44, targetScore: 60 },
+  { id: 'subj-algo', name: 'Алгоритмы', color: '#5856D6', visible: true, currentScore: 52, targetScore: 60 },
+  { id: 'subj-eng', name: 'Английский', color: '#248A3D', visible: true, currentScore: 48, targetScore: 60 },
+  { id: 'subj-work', name: 'Работа', color: '#C96A00', visible: true, currentScore: 70, targetScore: 100 },
+  { id: 'subj-school', name: 'Семья и школа', color: '#008B8B', visible: true, currentScore: 10, targetScore: 20 },
+  { id: 'subj-personal', name: 'Личное', color: '#6E6E73', visible: true, currentScore: 15, targetScore: 20 },
 ];
+
+export function createSeedHabits(): Habit[] {
+  return [
+    {
+      id: 'hab-1',
+      title: '30 мин фокуса без телефона',
+      color: '#0071E3',
+      completedDates: [isoOffset(-3), isoOffset(-2), isoOffset(-1)],
+    },
+    {
+      id: 'hab-2',
+      title: 'Разобрать входящие чаты и ДЗ',
+      color: '#248A3D',
+      completedDates: [isoOffset(-2), isoOffset(-1), isoOffset(0)],
+    },
+    {
+      id: 'hab-3',
+      title: 'Повторить конспект за день',
+      color: '#5856D6',
+      completedDates: [isoOffset(-1)],
+    },
+  ];
+}
 
 export const DEFAULT_TIMETABLE: TimetableSlot[] = [
   { id: 'tt-1', dayOfWeek: 1, startTime: '10:10', endTime: '11:40', subject: 'Матанализ', room: 'Г-402', kind: 'lecture' },

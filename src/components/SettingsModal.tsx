@@ -233,11 +233,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div className="segmented" style={{ alignSelf: 'flex-start', marginTop: 4, flexWrap: 'wrap' }}>
                   {(
                     [
-                      ['auto', 'Авто (общий AI)'],
-                      ['local', 'Локальный'],
-                      ['gemini', 'Свой Gemini'],
+                      ['auto', 'Авто (Каскад + OCR)'],
+                      ['ocr', 'Браузерный OCR (без лимитов)'],
+                      ['gemini', 'Gemini'],
+                      ['mistral', 'Mistral'],
+                      ['groq', 'Groq'],
                       ['openrouter', 'OpenRouter'],
-                      ['openai', 'OpenAI'],
+                      ['openai', 'OpenAI / Ollama'],
                     ] as const
                   ).map(([id, label]) => (
                     <button
@@ -250,13 +252,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           model:
                             id === 'gemini'
                               ? 'gemini-3.5-flash-lite'
+                              : id === 'mistral'
+                              ? 'pixtral-12b-2409'
+                              : id === 'groq'
+                              ? 'meta-llama/llama-4-scout-17b-16e-instruct'
                               : id === 'openrouter'
-                              ? 'google/gemini-2.5-flash'
+                              ? 'qwen/qwen2.5-vl-72b-instruct:free'
                               : id === 'openai'
                               ? 'gpt-4o-mini'
                               : settings.model,
                           baseUrl:
-                            id === 'openrouter'
+                            id === 'mistral'
+                              ? 'https://api.mistral.ai/v1'
+                              : id === 'groq'
+                              ? 'https://api.groq.com/openai/v1'
+                              : id === 'openrouter'
                               ? 'https://openrouter.ai/api/v1'
                               : id === 'openai'
                               ? 'https://api.openai.com/v1'
@@ -270,7 +280,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
               </div>
 
-              {settings.provider !== 'local' && settings.provider !== 'auto' && (
+              {settings.provider !== 'local' && settings.provider !== 'auto' && settings.provider !== 'ocr' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                   <div className="field-box">
                     <label className="field-label">

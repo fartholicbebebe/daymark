@@ -1,11 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BarChart3,
+  Bot,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
   Columns3,
   ImagePlus,
+  Kanban,
+  LayoutDashboard,
   ListTodo,
   PanelLeft,
   Search,
@@ -18,6 +21,8 @@ import {
   AiSettings,
   CalendarEvent,
   DemoPreset,
+  EventStatus,
+  Habit,
   ParsedCandidate,
   ServerHealthInfo,
   SmartListFilter,
@@ -32,6 +37,7 @@ import {
   DEFAULT_SUBJECTS,
   DEFAULT_TIMETABLE,
   createSeedEvents,
+  createSeedHabits,
   getDefaultServerUrl,
 } from './data/seed';
 import { MONTHS_RU, addDaysIso, diffDays, formatRuDateShort, parseIso, toIsoDate, todayIso } from './utils/dates';
@@ -44,7 +50,10 @@ import { FocusIsland } from './components/FocusIsland';
 import { TodayBriefModal } from './components/TodayBriefModal';
 import { ShowcasePage } from './components/ShowcasePage';
 import { Sidebar } from './components/Sidebar';
+import { OverviewHub } from './components/OverviewHub';
+import { KanbanView } from './components/KanbanView';
 import { CalendarViews } from './components/CalendarViews';
+import { AiAssistantDrawer } from './components/AiAssistantDrawer';
 import { EventInspector } from './components/EventInspector';
 import { CaptureModal } from './components/CaptureModal';
 import { TimetableModal } from './components/TimetableModal';
@@ -52,6 +61,7 @@ import { ShareModal } from './components/ShareModal';
 import { SettingsModal } from './components/SettingsModal';
 import { CommandPalette } from './components/CommandPalette';
 import { buildIcsCalendar } from '../shared/ics.mjs';
+import { generateSubtasks } from '../shared/parser.mjs';
 
 const STORAGE_KEYS = {
   events: 'daymark_events_v1',
@@ -62,6 +72,8 @@ const STORAGE_KEYS = {
   accent: 'daymark_accent_v1',
   surface: 'daymark_surface_v1',
   workspaceId: 'daymark_workspace_id_v1',
+  habits: 'daymark_habits_v1',
+  scratchpad: 'daymark_scratchpad_v1',
 };
 
 function resolveWorkspaceId(): string {
@@ -130,6 +142,12 @@ export function App() {
   const [timetable, setTimetable] = useState<TimetableSlot[]>(() =>
     loadLocal(STORAGE_KEYS.timetable, () => DEFAULT_TIMETABLE)
   );
+  const [habits, setHabits] = useState<Habit[]>(() =>
+    loadLocal(STORAGE_KEYS.habits, createSeedHabits)
+  );
+  const [scratchpad, setScratchpad] = useState<string>(() =>
+    loadLocal(STORAGE_KEYS.scratchpad, () => '')
+  );
   const [settings, setSettings] = useState<AiSettings>(() => {
     const loaded = loadLocal(STORAGE_KEYS.settings, () => DEFAULT_SETTINGS);
     // In cloud production (non-localhost), always migrate saved localhost URL to live origin
@@ -144,8 +162,8 @@ export function App() {
     return loaded;
   });
 
-  // Workspace UI State
-  const [view, setView] = useState<WorkspaceView>('month');
+  // Workspace UI State — starts on Command Center Hub so Daymark feels like a full AI OS!
+  const [view, setView] = useState<WorkspaceView>('hub');
   const [anchorDate, setAnchorDate] = useState<string>(todayIso());
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth < 980 : false
@@ -153,6 +171,8 @@ export function App() {
   const [smartFilter, setSmartFilter] = useState<SmartListFilter>('all');
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [focusEventId, setFocusEventId] = useState<string | null>(null);
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const [voiceTrigger, setVoiceTrigger] = useState(0);
   const [serverInfo, setServerInfo] = useState<ServerHealthInfo>({ online: false });
 
   // Modals & Overlays
@@ -212,6 +232,8 @@ export function App() {
   useEffect(() => localStorage.setItem(STORAGE_KEYS.events, JSON.stringify(events)), [events]);
   useEffect(() => localStorage.setItem(STORAGE_KEYS.subjects, JSON.stringify(subjects)), [subjects]);
   useEffect(() => localStorage.setItem(STORAGE_KEYS.timetable, JSON.stringify(timetable)), [timetable]);
+  useEffect(() => localStorage.setItem(STORAGE_KEYS.habits, JSON.stringify(habits)), [habits]);
+  useEffect(() => localStorage.setItem(STORAGE_KEYS.scratchpad, JSON.stringify(scratchpad)), [scratchpad]);
   useEffect(() => localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(settings)), [settings]);
 
   const showToast = useCallback((message: string, undoSnapshot?: CalendarEvent[]) => {
@@ -388,6 +410,13 @@ export function App() {
         return;
       }
 
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') {
+        e.preventDefault();
+        setSurface('workspace');
+        setAssistantOpen((v) => !v);
+        return;
+      }
+
       if ((e.metaKey || e.ctrlKey) && e.key === '\\') {
         e.preventDefault();
         setSidebarCollapsed((v) => !v);
@@ -418,12 +447,16 @@ export function App() {
         } else if (e.key.toLowerCase() === 't') {
           setAnchorDate(todayIso());
         } else if (e.key === '1') {
-          setView('month');
+          setView('hub');
         } else if (e.key === '2') {
-          setView('week');
+          setView('month');
         } else if (e.key === '3') {
-          setView('agenda');
+          setView('week');
         } else if (e.key === '4') {
+          setView('kanban');
+        } else if (e.key === '5') {
+          setView('agenda');
+        } else if (e.key === '6') {
           setView('workload');
         }
       }
@@ -780,8 +813,18 @@ export function App() {
           </div>
         </div>
 
-        {/* Center Apple Segmented View Switcher */}
+        {/* Center Apple Segmented View Switcher (Full AI OS Views) */}
         <div className="segmented" role="tablist" aria-label="Режим отображения">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={view === 'hub'}
+            className={`segmented-item ${view === 'hub' ? 'active' : ''}`}
+            onClick={() => setView('hub')}
+          >
+            <LayoutDashboard size={13} />
+            <span className="hide-sm">Хаб</span>
+          </button>
           <button
             type="button"
             role="tab"
@@ -805,6 +848,16 @@ export function App() {
           <button
             type="button"
             role="tab"
+            aria-selected={view === 'kanban'}
+            className={`segmented-item ${view === 'kanban' ? 'active' : ''}`}
+            onClick={() => setView('kanban')}
+          >
+            <Kanban size={13} />
+            <span className="hide-sm">Доска</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
             aria-selected={view === 'agenda'}
             className={`segmented-item ${view === 'agenda' ? 'active' : ''}`}
             onClick={() => setView('agenda')}
@@ -820,12 +873,22 @@ export function App() {
             onClick={() => setView('workload')}
           >
             <BarChart3 size={13} />
-            <span className="hide-sm">Нагрузка</span>
+            <span className="hide-sm">Баллы</span>
           </button>
         </div>
 
         {/* Right Actions */}
         <div className="ws-toolbar-group">
+          <button
+            type="button"
+            className="pill-btn hide-sm"
+            title="AI Ассистент по расписанию (Ctrl+J)"
+            onClick={() => setAssistantOpen(true)}
+          >
+            <Bot size={14} />
+            <span>AI</span>
+          </button>
+
           <button
             type="button"
             className="pill-btn hide-sm"
@@ -927,6 +990,8 @@ export function App() {
             existingEvents={events}
             onQuickCommit={handleCommitCandidates}
             onOpenImageCapture={() => openCapture({ tab: 'image' })}
+            onVoiceError={(msg) => showToast(msg)}
+            externalVoiceTrigger={voiceTrigger}
           />
 
           {smartFilter !== 'all' && (
@@ -953,18 +1018,94 @@ export function App() {
             </div>
           )}
 
-          <CalendarViews
-            view={view}
-            anchorDate={anchorDate}
-            events={filteredEvents}
-            subjects={subjects}
-            timetable={timetable}
-            selectedEventId={selectedEventId}
-            onSelectEvent={(id) => setSelectedEventId(id)}
-            onToggleComplete={handleToggleComplete}
-            onMoveEventDate={handleMoveEventDate}
-            onQuickAddOnDate={(iso) => openCapture({ tab: 'manual', date: iso })}
-          />
+          {view === 'hub' ? (
+            <OverviewHub
+              events={filteredEvents}
+              subjects={subjects}
+              timetable={timetable}
+              habits={habits}
+              scratchpad={scratchpad}
+              onChangeScratchpad={setScratchpad}
+              onExtractFromScratchpad={(txt) => openCapture({ tab: 'text', text: txt })}
+              onToggleHabitDate={(habitId, isoDate) => {
+                setHabits((prev) =>
+                  prev.map((h) => {
+                    if (h.id !== habitId) return h;
+                    const exists = h.completedDates.includes(isoDate);
+                    return {
+                      ...h,
+                      completedDates: exists
+                        ? h.completedDates.filter((d) => d !== isoDate)
+                        : [...h.completedDates, isoDate],
+                    };
+                  })
+                );
+              }}
+              onAddHabit={(title, color) => {
+                setHabits((prev) => [
+                  ...prev,
+                  { id: `hab-${Date.now().toString(36)}`, title, color, completedDates: [] },
+                ]);
+                showToast(`Привычка «${title}» добавлена`);
+              }}
+              onDeleteHabit={(id) => setHabits((prev) => prev.filter((h) => h.id !== id))}
+              onSelectEvent={(id) => setSelectedEventId(id)}
+              onToggleComplete={handleToggleComplete}
+              onStartFocus={(ev) => {
+                setFocusEventId(ev.id);
+                showToast(`Фокус-сессия запущена: ${ev.title}`);
+              }}
+              onAutoDecompose={(ev) => {
+                const steps = generateSubtasks(ev.type, ev.title);
+                handleUpdateEvent(ev.id, { subtasks: [...ev.subtasks, ...steps] });
+                setSelectedEventId(ev.id);
+                showToast(`Создано ${steps.length} этапов подготовки`);
+              }}
+              onOpenCapture={() => openCapture({ tab: 'image' })}
+              onOpenVoice={() => setVoiceTrigger((v) => v + 1)}
+              onOpenAssistant={() => setAssistantOpen(true)}
+              onOpenBrief={() => setBriefOpen(true)}
+            />
+          ) : view === 'kanban' ? (
+            <KanbanView
+              events={filteredEvents}
+              subjects={subjects}
+              selectedEventId={selectedEventId}
+              onSelectEvent={(id) => setSelectedEventId(id)}
+              onChangeStatus={(id: string, status: EventStatus) => {
+                const snapshot = events;
+                handleUpdateEvent(id, { status, completed: status === 'done' });
+                showToast(status === 'done' ? 'Перенесено в «Готово» ✓' : 'Статус задачи обновлён', snapshot);
+              }}
+              onStartFocus={(ev) => {
+                setFocusEventId(ev.id);
+                showToast(`Фокус-сессия запущена: ${ev.title}`);
+              }}
+              onQuickAdd={() => openCapture({ tab: 'manual', date: todayIso() })}
+            />
+          ) : (
+            <CalendarViews
+              view={view}
+              anchorDate={anchorDate}
+              events={filteredEvents}
+              subjects={subjects}
+              timetable={timetable}
+              selectedEventId={selectedEventId}
+              onSelectEvent={(id) => setSelectedEventId(id)}
+              onToggleComplete={handleToggleComplete}
+              onMoveEventDate={handleMoveEventDate}
+              onQuickAddOnDate={(iso) => openCapture({ tab: 'manual', date: iso })}
+              onUpdateSubjectScore={(subjectId, delta) => {
+                setSubjects((prev) =>
+                  prev.map((s) =>
+                    s.id === subjectId
+                      ? { ...s, currentScore: Math.max(0, (s.currentScore ?? 0) + delta) }
+                      : s
+                  )
+                );
+              }}
+            />
+          )}
         </main>
 
         <EventInspector
@@ -981,23 +1122,23 @@ export function App() {
         />
       </div>
 
-      {/* Mobile Bottom Tab Bar (Native iOS Calendar Feel on <= 768px) */}
+      {/* Mobile Bottom Tab Bar (Native iOS App Feel on <= 768px) */}
       <nav className="mobile-bottom-nav" aria-label="Мобильная навигация">
         <button
           type="button"
-          className={`mobile-nav-btn ${view === 'month' ? 'active' : ''}`}
-          onClick={() => setView('month')}
+          className={`mobile-nav-btn ${view === 'hub' ? 'active' : ''}`}
+          onClick={() => setView('hub')}
         >
-          <CalendarDays size={18} />
-          <span>Месяц</span>
+          <LayoutDashboard size={18} />
+          <span>Хаб</span>
         </button>
         <button
           type="button"
-          className={`mobile-nav-btn ${view === 'week' ? 'active' : ''}`}
-          onClick={() => setView('week')}
+          className={`mobile-nav-btn ${view === 'month' || view === 'week' ? 'active' : ''}`}
+          onClick={() => setView(view === 'month' ? 'week' : 'month')}
         >
-          <Columns3 size={18} />
-          <span>Неделя</span>
+          <CalendarDays size={18} />
+          <span>Календарь</span>
         </button>
         <button
           type="button"
@@ -1009,19 +1150,19 @@ export function App() {
         </button>
         <button
           type="button"
-          className={`mobile-nav-btn ${view === 'agenda' ? 'active' : ''}`}
-          onClick={() => setView('agenda')}
+          className={`mobile-nav-btn ${view === 'kanban' ? 'active' : ''}`}
+          onClick={() => setView('kanban')}
         >
-          <ListTodo size={18} />
-          <span>Список</span>
+          <Kanban size={18} />
+          <span>Доска</span>
         </button>
         <button
           type="button"
-          className={`mobile-nav-btn ${view === 'workload' ? 'active' : ''}`}
-          onClick={() => setView('workload')}
+          className={`mobile-nav-btn ${assistantOpen ? 'active' : ''}`}
+          onClick={() => setAssistantOpen(true)}
         >
-          <BarChart3 size={18} />
-          <span>Нагрузка</span>
+          <Bot size={18} />
+          <span>AI</span>
         </button>
       </nav>
 
@@ -1202,6 +1343,14 @@ export function App() {
           </div>
         </div>
       )}
+
+      <AiAssistantDrawer
+        isOpen={assistantOpen}
+        events={events}
+        timetable={timetable}
+        settings={settings}
+        onClose={() => setAssistantOpen(false)}
+      />
 
       {/* Dynamic Island Floating Focus Timer */}
       <FocusIsland

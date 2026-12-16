@@ -45,10 +45,12 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   const actions = useMemo(
     () => [
       { id: 'act-capture', label: 'Загрузить скриншот или текст чата', icon: ImagePlus, kbd: 'N', run: onOpenCapture },
-      { id: 'act-month', label: 'Вид: Месяц', icon: Calendar, kbd: '1', run: () => onChangeView('month') },
-      { id: 'act-week', label: 'Вид: Неделя и расписание', icon: Calendar, kbd: '2', run: () => onChangeView('week') },
-      { id: 'act-agenda', label: 'Вид: Список дедлайнов', icon: Calendar, kbd: '3', run: () => onChangeView('agenda') },
-      { id: 'act-workload', label: 'Вид: Нагрузка по неделям', icon: Calendar, kbd: '4', run: () => onChangeView('workload') },
+      { id: 'act-hub', label: 'Вид: Хаб (Command Center)', icon: Calendar, kbd: '1', run: () => onChangeView('hub') },
+      { id: 'act-month', label: 'Вид: Месяц', icon: Calendar, kbd: '2', run: () => onChangeView('month') },
+      { id: 'act-week', label: 'Вид: Неделя и расписание', icon: Calendar, kbd: '3', run: () => onChangeView('week') },
+      { id: 'act-kanban', label: 'Вид: Канбан-доска задач', icon: Calendar, kbd: '4', run: () => onChangeView('kanban') },
+      { id: 'act-agenda', label: 'Вид: Список дедлайнов', icon: Calendar, kbd: '5', run: () => onChangeView('agenda') },
+      { id: 'act-workload', label: 'Вид: Нагрузка и баллы БРС', icon: Calendar, kbd: '6', run: () => onChangeView('workload') },
       { id: 'act-tt', label: 'Редактировать базовое расписание', icon: Clock, kbd: '', run: onOpenTimetable },
       { id: 'act-ics', label: 'Скачать календарь (.ics)', icon: Download, kbd: '', run: onDownloadIcs },
       { id: 'act-share', label: 'Поделиться календарём группы', icon: Share2, kbd: '', run: onOpenShare },

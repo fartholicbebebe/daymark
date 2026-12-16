@@ -31,6 +31,7 @@ interface CalendarViewsProps {
   onToggleComplete: (id: string) => void;
   onMoveEventDate: (id: string, newDate: string) => void;
   onQuickAddOnDate: (isoDate: string) => void;
+  onUpdateSubjectScore?: (subjectId: string, delta: number) => void;
 }
 
 const HOURS = Array.from({ length: 16 }, (_, i) => i + 8); // 08:00 - 23:00
@@ -52,6 +53,7 @@ export const CalendarViews: React.FC<CalendarViewsProps> = ({
   onToggleComplete,
   onMoveEventDate,
   onQuickAddOnDate,
+  onUpdateSubjectScore,
 }) => {
   const [dragEventId, setDragEventId] = useState<string | null>(null);
   const [dragOverDate, setDragOverDate] = useState<string | null>(null);
@@ -558,6 +560,51 @@ export const CalendarViews: React.FC<CalendarViewsProps> = ({
               </div>
             );
           })}
+        </div>
+
+        <div className="workload-panel">
+          <h3>Трекер баллов и прогресса по предметам (БРС / Автомат)</h3>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {subjects.slice(0, 6).map((subj) => {
+              const cur = subj.currentScore ?? 0;
+              const target = subj.targetScore ?? 60;
+              const pct = Math.min(100, Math.round((cur / Math.max(1, target)) * 100));
+              return (
+                <div key={subj.id} className="score-row">
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 500 }}>
+                    <span className="subject-dot" style={{ background: subj.color }} />
+                    {subj.name}
+                  </span>
+                  <div className="week-bar-track">
+                    <div className="week-bar-fill" style={{ width: `${Math.max(4, pct)}%`, background: subj.color }} />
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 6 }}>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      style={{ width: 24, height: 24, border: '1px solid var(--border)' }}
+                      onClick={() => onUpdateSubjectScore?.(subj.id, -2)}
+                      title="-2 балла"
+                    >
+                      −
+                    </button>
+                    <span className="tabular" style={{ fontSize: 12.5, minWidth: 52, textAlign: 'center', fontWeight: 600 }}>
+                      {cur}/{target}
+                    </span>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      style={{ width: 24, height: 24, border: '1px solid var(--border)' }}
+                      onClick={() => onUpdateSubjectScore?.(subj.id, 2)}
+                      title="+2 балла"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
 
         <div className="workload-panel">

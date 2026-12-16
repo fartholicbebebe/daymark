@@ -2,7 +2,9 @@ export type ThemeMode = 'light' | 'paper' | 'dark' | 'system';
 
 export type AccentName = 'blue' | 'graphite' | 'coral' | 'indigo' | 'forest' | 'amber';
 
-export type WorkspaceView = 'month' | 'week' | 'agenda' | 'workload';
+export type WorkspaceView = 'hub' | 'month' | 'week' | 'kanban' | 'agenda' | 'workload';
+
+export type EventStatus = 'todo' | 'in_progress' | 'review' | 'done';
 
 export type SmartListFilter = 'all' | 'urgent' | 'rescheduled' | 'completed';
 
@@ -30,6 +32,7 @@ export interface CalendarEvent {
   time: string; // HH:MM
   type: EventType;
   priority: Priority;
+  status?: EventStatus;
   completed: boolean;
   notes: string;
   sourceQuote?: string;
@@ -47,6 +50,15 @@ export interface Subject {
   name: string;
   color: string;
   visible: boolean;
+  currentScore?: number;
+  targetScore?: number;
+}
+
+export interface Habit {
+  id: string;
+  title: string;
+  color: string;
+  completedDates: string[]; // YYYY-MM-DD[]
 }
 
 export interface TimetableSlot {
@@ -60,7 +72,7 @@ export interface TimetableSlot {
 }
 
 export interface AiSettings {
-  provider: 'auto' | 'local' | 'gemini' | 'openrouter' | 'openai';
+  provider: 'auto' | 'local' | 'ocr' | 'gemini' | 'mistral' | 'groq' | 'openrouter' | 'openai';
   apiKey: string;
   model: string;
   baseUrl: string;
@@ -76,6 +88,7 @@ export interface ServerHealthInfo {
     provider: string;
     label: string;
     model: string;
+    cascade?: Array<{ provider: string; label: string; model: string }>;
   };
   quota?: {
     used: number;

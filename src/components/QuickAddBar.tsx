@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from 'react';
-import { ArrowRight, Clock, CornerDownLeft, GitCompareArrows, ImagePlus } from 'lucide-react';
+import React, { useMemo, useRef, useState } from 'react';
+import { ArrowRight, Clock, CornerDownLeft, GitCompareArrows, ImagePlus, Mic, MicOff } from 'lucide-react';
 import { CalendarEvent, ParsedCandidate, Subject, TimetableSlot } from '../types';
 import { parseTextToEvents } from '../../shared/parser.mjs';
 import { formatRuDateFull } from '../utils/dates';
+import { VoiceSession, startRussianVoiceCapture } from '../utils/voiceInput';
 
 interface QuickAddBarProps {
   subjects: Subject[];
@@ -10,6 +11,8 @@ interface QuickAddBarProps {
   existingEvents: CalendarEvent[];
   onQuickCommit: (candidates: ParsedCandidate[]) => void;
   onOpenImageCapture: () => void;
+  onVoiceError?: (msg: string) => void;
+  externalVoiceTrigger?: number;
 }
 
 export const QuickAddBar: React.FC<QuickAddBarProps> = ({
@@ -18,9 +21,39 @@ export const QuickAddBar: React.FC<QuickAddBarProps> = ({
   existingEvents,
   onQuickCommit,
   onOpenImageCapture,
+  onVoiceError,
+  externalVoiceTrigger = 0,
 }) => {
   const [text, setText] = useState('');
   const [focused, setFocused] = useState(false);
+  const [listening, setListening] = useState(false);
+  const voiceRef = useRef<VoiceSession | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const toggleVoice = () => {
+    if (listening) {
+      voiceRef.current?.stop();
+      setListening(false);
+      return;
+    }
+    setListening(true);
+    inputRef.current?.focus();
+    voiceRef.current = startRussianVoiceCapture({
+      onTranscript: (spoken) => setText(spoken),
+      onEnd: () => setListening(false),
+      onError: (msg) => {
+        setListening(false);
+        onVoiceError?.(msg);
+      },
+    });
+  };
+
+  React.useEffect(() => {
+    if (externalVoiceTrigger > 0) {
+      toggleVoice();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [externalVoiceTrigger]);
 
   const preview = useMemo(() => {
     const trimmed = text.trim();
@@ -50,16 +83,29 @@ export const QuickAddBar: React.FC<QuickAddBarProps> = ({
     <div className={`quick-add-wrap ${focused ? 'focused' : ''}`}>
       <form className="quick-add-form" onSubmit={handleSubmit}>
         <input
+          ref={inputRef}
           className="quick-add-input"
           value={text}
           onFocus={() => setFocused(true)}
           onBlur={() => setTimeout(() => setFocused(false), 160)}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Быстрая запись: «сдать лабу по физике к следующей паре» или вставьте скрин (Ctrl+V)…"
+          placeholder={
+            listening
+              ? 'Слушаю… скажите, например: «сдать лабу по физике к следующей паре»'
+              : 'Быстрая запись или голосом: «лаба по физике к следующей паре» или Ctrl+V скрин…'
+          }
           aria-label="Быстрое добавление задачи естественным языком"
         />
 
         <div className="quick-add-actions">
+          <button
+            type="button"
+            className={`icon-btn ${listening ? 'voice-live' : ''}`}
+            title={listening ? 'Остановить запись голоса' : 'Надиктовать задачу голосом'}
+            onClick={toggleVoice}
+          >
+            {listening ? <MicOff size={15} /> : <Mic size={15} />}
+          </button>
           <button
             type="button"
             className="icon-btn"

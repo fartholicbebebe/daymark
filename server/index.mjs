@@ -62,32 +62,76 @@ function consumeQuota(dayKey) {
   }
 }
 
-function getSharedProviderInfo() {
+function getAvailableCloudProviders() {
+  const list = [];
   if (process.env.GEMINI_API_KEY) {
-    return {
-      configured: true,
+    list.push({
       provider: 'gemini',
-      label: 'Gemini Vision (общий)',
+      label: 'Gemini Vision',
       model: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
-    };
+      apiKey: process.env.GEMINI_API_KEY,
+    });
+  }
+  if (process.env.MISTRAL_API_KEY) {
+    list.push({
+      provider: 'mistral',
+      label: 'Mistral Pixtral',
+      model: process.env.MISTRAL_MODEL || 'pixtral-12b-2409',
+      apiKey: process.env.MISTRAL_API_KEY,
+      baseUrl: 'https://api.mistral.ai/v1',
+    });
+  }
+  if (process.env.GROQ_API_KEY) {
+    list.push({
+      provider: 'groq',
+      label: 'Groq Vision',
+      model: process.env.GROQ_MODEL || 'meta-llama/llama-4-scout-17b-16e-instruct',
+      apiKey: process.env.GROQ_API_KEY,
+      baseUrl: 'https://api.groq.com/openai/v1',
+    });
   }
   if (process.env.OPENROUTER_API_KEY) {
-    return {
-      configured: true,
+    list.push({
       provider: 'openrouter',
-      label: 'OpenRouter Vision (общий)',
-      model: process.env.OPENROUTER_MODEL || 'google/gemini-2.5-flash',
-    };
+      label: 'OpenRouter Vision',
+      model: process.env.OPENROUTER_MODEL || 'qwen/qwen2.5-vl-72b-instruct:free',
+      apiKey: process.env.OPENROUTER_API_KEY,
+      baseUrl: 'https://openrouter.ai/api/v1',
+    });
   }
   if (process.env.OPENAI_API_KEY) {
+    list.push({
+      provider: 'openai',
+      label: 'OpenAI Vision',
+      model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
+      apiKey: process.env.OPENAI_API_KEY,
+      baseUrl: process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1',
+    });
+  }
+  return list;
+}
+
+function getSharedProviderInfo() {
+  const providers = getAvailableCloudProviders();
+  if (providers.length > 0) {
     return {
       configured: true,
-      provider: 'openai',
-      label: 'OpenAI Vision (общий)',
-      model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
+      provider: providers[0].provider,
+      label:
+        providers.length > 1
+          ? `Каскад AI (${providers.map((p) => p.label.split(' ')[0]).join(' → ')})`
+          : `${providers[0].label} (общий)`,
+      model: providers[0].model,
+      cascade: providers.map((p) => ({ provider: p.provider, label: p.label, model: p.model })),
     };
   }
-  return { configured: false, provider: 'local', label: 'Локальный анализатор', model: 'offline-ru-v2' };
+  return {
+    configured: false,
+    provider: 'local',
+    label: 'Браузерный OCR + локальный парсер',
+    model: 'tesseract-unlimited',
+    cascade: [],
+  };
 }
 
 function loadJson(filePath, fallback) {
@@ -508,7 +552,63 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 201, { ok: true, slot, timetable: store.timetable });
     }
 
-    // Multi-User AI Vision + Smart Local Parse Endpoint
+async function callTextChatCascade({ systemPrompt, userMessage }) {
+  const providers = getAvailableCloudProviders();
+  for (const p of providers) {
+    try {
+      if (p.provider === 'gemini') {
+        const models = Array.from(new Set([p.model, 'gemini-3.5-flash-lite', 'gemini-3.0-flash', 'gemini-2.5-flash-lite']));
+        for (const m of models) {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(p.apiKey)}`;
+          const resp = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: `${systemPrompt}\n\nВопрос пользователя: ${userMessage}` }] }],
+              generationConfig: { temperature: 0.4 },
+            }),
+          });
+          if (resp.ok) {
+            const json = await resp.json();
+            const reply = json?.candidates?.[0]?.content?.parts?.map((x) => x.text || '').join('') || '';
+            if (reply.trim()) return { reply: reply.trim(), engine: p.label };
+          }
+          if (resp.status !== 404 && resp.status !== 400) break;
+        }
+      } else {
+        const endpoint = `${p.baseUrl.replace(/\/$/, '')}/chat/completions`;
+        const resp = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${p.apiKey}`,
+            ...(p.provider === 'openrouter'
+              ? { 'HTTP-Referer': PUBLIC_URL || 'http://localhost:5173', 'X-Title': 'Daymark' }
+              : {}),
+          },
+          body: JSON.stringify({
+            model: p.model,
+            temperature: 0.4,
+            messages: [
+              { role: 'system', content: systemPrompt },
+              { role: 'user', content: userMessage },
+            ],
+          }),
+        });
+        if (resp.ok) {
+          const json = await resp.json();
+          const reply = json?.choices?.[0]?.message?.content || '';
+          if (reply.trim()) return { reply: reply.trim(), engine: p.label };
+        }
+      }
+    } catch {
+      // silently cascade to next free provider
+    }
+  }
+  return null;
+}
+
+// Multi-User AI Vision + Smart Local Parse Endpoint (with automatic 4-provider free cascade!)
     if (req.method === 'POST' && pathname === '/api/parse') {
       const body = await readBody(req);
       const targetWs = getWorkspaceId(urlObj, req, body);
@@ -520,91 +620,86 @@ const server = http.createServer(async (req, res) => {
       const requestedProvider = body.provider || 'auto';
       const userByokKey = typeof body.apiKey === 'string' ? body.apiKey.trim() : '';
 
-      const shared = getSharedProviderInfo();
+      const cloudProviders = getAvailableCloudProviders();
       const clientKey = getClientKey(req, body);
       const quota = getQuotaInfo(clientKey);
+      const prompt = buildVisionPrompt({
+        referenceDate,
+        subjects,
+        timetable,
+        existingEvents,
+        extraText: body.text,
+      });
 
-      // Decide which AI route to execute:
-      // 1) Explicit user BYOK key (unlimited)
-      // 2) Server shared key (for ALL users, protected by daily rate limit)
-      // 3) Local smart offline parser
-      let activeProvider = 'local';
-      let activeKey = '';
-      let activeModel = '';
-      let activeBaseUrl = body.baseUrl || '';
-      let isSharedKey = false;
+      const attempts = [];
+      let isSharedMode = false;
       let aiError = null;
 
-      if (userByokKey && requestedProvider !== 'local') {
-        activeProvider = requestedProvider;
-        activeKey = userByokKey;
-        activeModel = body.model || (requestedProvider === 'gemini' ? 'gemini-3.5-flash-lite' : 'gpt-4o-mini');
-      } else if (shared.configured && (requestedProvider === 'auto' || requestedProvider === 'shared' || body.imageBase64)) {
+      if (userByokKey && requestedProvider !== 'local' && requestedProvider !== 'auto') {
+        const baseUrls = {
+          mistral: 'https://api.mistral.ai/v1',
+          groq: 'https://api.groq.com/openai/v1',
+          openrouter: 'https://openrouter.ai/api/v1',
+          openai: body.baseUrl || 'https://api.openai.com/v1',
+        };
+        attempts.push({
+          provider: requestedProvider,
+          label: `${requestedProvider.toUpperCase()} Vision`,
+          apiKey: userByokKey,
+          model: body.model || (requestedProvider === 'gemini' ? 'gemini-3.5-flash-lite' : 'gpt-4o-mini'),
+          baseUrl: baseUrls[requestedProvider] || body.baseUrl || 'https://api.openai.com/v1',
+        });
+      } else if (cloudProviders.length > 0 && requestedProvider !== 'local') {
         if (quota.remaining > 0) {
-          activeProvider = shared.provider;
-          activeKey =
-            shared.provider === 'gemini'
-              ? process.env.GEMINI_API_KEY
-              : shared.provider === 'openrouter'
-              ? process.env.OPENROUTER_API_KEY
-              : process.env.OPENAI_API_KEY;
-          activeModel = shared.model;
-          activeBaseUrl =
-            shared.provider === 'openrouter'
-              ? 'https://openrouter.ai/api/v1'
-              : process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1';
-          isSharedKey = true;
+          isSharedMode = true;
+          attempts.push(...cloudProviders);
         } else {
-          aiError = `Дневной лимит общего AI исчерпан (${DAILY_AI_LIMIT}/${DAILY_AI_LIMIT}). Можно указать свой ключ в настройках.`;
+          aiError = `Общий облачный лимит на сегодня (${DAILY_AI_LIMIT}/${DAILY_AI_LIMIT}) исчерпан — автоматически работает безлимитный браузерный OCR.`;
         }
       }
 
-      if (activeProvider !== 'local' && activeKey) {
+      const errors = [];
+      for (const target of attempts) {
         try {
-          const prompt = buildVisionPrompt({
-            referenceDate,
-            subjects,
-            timetable,
-            existingEvents,
-            extraText: body.text,
-          });
-
           let items = [];
-          if (activeProvider === 'gemini') {
+          if (target.provider === 'gemini') {
             items = await callGeminiVision({
-              apiKey: activeKey,
-              model: activeModel,
+              apiKey: target.apiKey,
+              model: target.model,
               prompt,
               imageBase64: body.imageBase64,
               mimeType: body.mimeType,
             });
           } else {
             items = await callOpenAiCompatibleVision({
-              apiKey: activeKey,
-              baseUrl: activeBaseUrl,
-              model: activeModel,
+              apiKey: target.apiKey,
+              baseUrl: target.baseUrl,
+              model: target.model,
               prompt,
               imageBase64: body.imageBase64,
               mimeType: body.mimeType,
               extraHeaders:
-                activeProvider === 'openrouter'
-                  ? { 'HTTP-Referer': process.env.DAYMARK_WEB_URL || 'http://localhost:5173', 'X-Title': 'Daymark' }
+                target.provider === 'openrouter'
+                  ? { 'HTTP-Referer': PUBLIC_URL || 'http://localhost:5173', 'X-Title': 'Daymark' }
                   : {},
             });
           }
 
-          if (isSharedKey) consumeQuota(quota.dayKey);
+          if (isSharedMode) consumeQuota(quota.dayKey);
           const nextQuota = getQuotaInfo(clientKey);
           return sendJson(res, 200, {
-            engine: activeProvider,
-            sharedMode: isSharedKey,
+            engine: target.provider,
+            engineLabel: target.label,
+            sharedMode: isSharedMode,
             quota: { used: nextQuota.used, limit: nextQuota.limit, remaining: nextQuota.remaining },
-            candidates: hydrateAiCandidates(items, existingEvents, body.imageBase64, body.sourceLabel || 'AI Vision'),
+            candidates: hydrateAiCandidates(items, existingEvents, body.imageBase64, body.sourceLabel || target.label),
           });
         } catch (err) {
-          aiError = err.message;
+          errors.push(`${target.label}: ${err.message}`);
         }
       }
+
+      if (errors.length > 0) aiError = errors.join(' | ').slice(0, 280);
 
       const candidates = parseTextToEvents({
         text: body.text || '',
@@ -621,9 +716,40 @@ const server = http.createServer(async (req, res) => {
         sharedMode: false,
         quota: { used: quota.used, limit: quota.limit, remaining: quota.remaining },
         aiError,
-        needsApiKeyForImage: Boolean(body.imageBase64 && !body.text && !activeKey),
+        needsClientOcr: Boolean(body.imageBase64 && !body.text),
         candidates,
       });
+    }
+
+    // AI Schedule Assistant Chat Endpoint (uses free cascade with graceful offline fallback on client)
+    if (req.method === 'POST' && pathname === '/api/chat') {
+      const body = await readBody(req);
+      const userMsg = String(body.message || '').trim().slice(0, 1200);
+      if (!userMsg) return sendJson(res, 400, { error: 'Empty message' });
+
+      const eventsSummary = (body.events || [])
+        .slice(0, 30)
+        .map((e) => `${e.completed ? '[ГОТОВО]' : '[АКТИВНО]'} ${e.date} ${e.time} | ${e.subject} | ${e.title} (приоритет: ${e.priority})`)
+        .join('\n');
+      const ttSummary = (body.timetable || [])
+        .map((t) => `День ${t.dayOfWeek}: ${t.startTime}-${t.endTime} ${t.subject} ${t.room || ''}`)
+        .join('\n');
+
+      const systemPrompt = `Ты — лаконичный, практичный AI-ассистент планирования в приложении Daymark (в стиле Apple — ясно, структурированно, по делу, на русском языке).
+Сегодня: ${body.referenceDate || new Date().toISOString().slice(0, 10)}.
+Задачи пользователя:
+${eventsSummary || 'Нет задач'}
+
+Базовое расписание:
+${ttSummary || 'Не задано'}
+
+Отвечай чётко, с конкретными датами, планом шагов и советами по приоритетам. Максимум 8-12 коротких строк.`;
+
+      const result = await callTextChatCascade({ systemPrompt, userMessage: userMsg });
+      if (result) {
+        return sendJson(res, 200, { ok: true, reply: result.reply, engine: result.engine });
+      }
+      return sendJson(res, 200, { ok: false, engine: 'offline', reply: null });
     }
 
     // Live .ics subscription feed (isolated per workspace!)
