@@ -68,25 +68,28 @@ body {
 
 .theme-seg {
   display: inline-flex;
-  padding: 2px;
-  border-radius: 8px;
+  padding: 2.5px;
+  border-radius: 999px;
   background: var(--subtle);
+  border: 1px solid var(--border);
   gap: 2px;
 }
 
 .theme-seg button {
-  border: none;
+  border: 1px solid transparent;
   background: transparent;
   color: var(--muted);
   font-size: 11px;
   font-weight: 500;
-  padding: 4px 8px;
-  border-radius: 6px;
+  padding: 4px 9px;
+  border-radius: 999px;
   cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.22, 1.25, 0.36, 1);
 }
 
 .theme-seg button.active {
   background: var(--bg);
+  border-color: rgba(125, 245, 212, 0.28);
   color: var(--text);
 }
 
@@ -103,22 +106,42 @@ body {
   gap: 8px;
 }
 
+@keyframes extAurora {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
 .btn {
   height: 34px;
-  padding: 0 12px;
-  border-radius: 9px;
+  padding: 0 14px;
+  border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--subtle);
   color: var(--text);
   font-size: 12.5px;
   font-weight: 500;
   cursor: pointer;
+  transition: transform 0.22s cubic-bezier(0.22, 1.25, 0.36, 1), border-color 0.2s, box-shadow 0.24s;
+}
+
+.btn:hover {
+  transform: translateY(-1px);
+  border-color: rgba(125, 245, 212, 0.45);
+  box-shadow: 0 6px 16px rgba(104, 184, 255, 0.18);
+}
+
+.btn:active {
+  transform: scale(0.95);
 }
 
 .btn.primary {
-  background: var(--accent);
-  border-color: transparent;
+  background: linear-gradient(112deg, #0071E3 0%, #1B8BFF 38%, #10B9A8 62%, #2979FF 86%, #0071E3 100%);
+  background-size: 240% 240%;
+  animation: extAurora 6.5s ease-in-out infinite;
+  border-color: rgba(255, 255, 255, 0.22);
   color: #FFFFFF;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36), 0 5px 16px rgba(0, 113, 227, 0.28);
 }
 
 .shot-wrap {
