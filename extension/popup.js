@@ -1,5 +1,5 @@
-const SERVER_URL = 'http://localhost:3847';
-const WEB_APP_URL = 'http://localhost:5173';
+const SERVER_URL = 'https://daymark-cbnn.onrender.com';
+const WEB_APP_URL = 'https://daymark-cbnn.onrender.com';
 
 const textEl = document.getElementById('quick-text');
 const statusEl = document.getElementById('status-line');

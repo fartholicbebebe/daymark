@@ -1,4 +1,4 @@
-const DEFAULT_SERVER = 'http://localhost:3847';
+const DEFAULT_SERVER = 'https://daymark-cbnn.onrender.com';
 
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({
